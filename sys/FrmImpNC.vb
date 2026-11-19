@@ -677,8 +677,10 @@ Public Class FrmImpNC
                             Dim dblRate As Double = 0.0
                             Dim strMiss As String = ""
                             If dblWb <> 0 Then
-                                '有原币：按本行币种对人民币汇率换算原币金额
-                                If dictWbhl.ContainsKey(strBz) Then
+                                '有原币：币种为人民币或系统本位币时汇率取 1，其余按本行币种对人民币汇率换算
+                                If strBz = g_Wbdm OrElse strBz = "CNY" OrElse strBz = "RMB" Then
+                                    dblRate = 1.0
+                                ElseIf dictWbhl.ContainsKey(strBz) Then
                                     dblRate = dictWbhl(strBz)
                                 Else
                                     strMiss = strBz
@@ -3764,6 +3766,94 @@ list.dw,
             Finally
                 NCOleDbConn.Close()
             End Try
+            '预载年初余额换算汇率：优先上年12月，缺失时取本年1月
+            Dim dictWbhlQc As New Dictionary(Of String, Double)
+            Try
+                rcOleDbConn.Open()
+                rcOleDbCommand.Connection = rcOleDbConn
+                rcOleDbCommand.CommandTimeout = 300
+                rcOleDbCommand.CommandType = CommandType.Text
+                rcOleDbCommand.CommandText = "SELECT wbdm,wbhl01 FROM rc_wbxx WHERE kjnd = ?"
+                rcOleDbCommand.Parameters.Clear()
+                rcOleDbCommand.Parameters.Add("@kjnd", OleDbType.VarChar, 4).Value = Me.NudYear.Value.ToString
+                rcOleDbDataAdpt.SelectCommand = rcOleDbCommand
+                rcDataset.Tables("rc_wbhl_qc")?.Clear()
+                rcOleDbDataAdpt.Fill(rcDataset, "rc_wbhl_qc")
+                rcOleDbCommand.CommandText = "SELECT wbdm,wbhl12 FROM rc_wbxx WHERE kjnd = ?"
+                rcOleDbCommand.Parameters.Clear()
+                rcOleDbCommand.Parameters.Add("@kjnd", OleDbType.VarChar, 4).Value = (Me.NudYear.Value - 1).ToString
+                rcOleDbDataAdpt.SelectCommand = rcOleDbCommand
+                rcDataset.Tables("rc_wbhl_qc_prev")?.Clear()
+                rcOleDbDataAdpt.Fill(rcDataset, "rc_wbhl_qc_prev")
+                For Each rcQcDrCur As DataRow In rcDataset.Tables("rc_wbhl_qc").Rows
+                    If Not DBNull.Value.Equals(rcQcDrCur.Item("wbdm")) Then
+                        Dim dblQcRateCur As Double = 0.0
+                        If Not DBNull.Value.Equals(rcQcDrCur.Item(1)) Then
+                            Double.TryParse(rcQcDrCur.Item(1).ToString, dblQcRateCur)
+                        End If
+                        If dblQcRateCur > 0 Then
+                            dictWbhlQc(Trim(rcQcDrCur.Item("wbdm").ToString)) = dblQcRateCur
+                        End If
+                    End If
+                Next
+                For Each rcQcDrPrev As DataRow In rcDataset.Tables("rc_wbhl_qc_prev").Rows
+                    If Not DBNull.Value.Equals(rcQcDrPrev.Item("wbdm")) Then
+                        Dim dblQcRatePrev As Double = 0.0
+                        If Not DBNull.Value.Equals(rcQcDrPrev.Item(1)) Then
+                            Double.TryParse(rcQcDrPrev.Item(1).ToString, dblQcRatePrev)
+                        End If
+                        If dblQcRatePrev > 0 Then
+                            dictWbhlQc(Trim(rcQcDrPrev.Item("wbdm").ToString)) = dblQcRatePrev
+                        End If
+                    End If
+                Next
+            Catch ex As Exception
+                MsgBox("读取汇率设置失败，本次年初余额将不进行外币换算。" & Chr(13) & ex.Message, MsgBoxStyle.OkOnly + MsgBoxStyle.Question, "提示信息")
+            Finally
+                rcOleDbConn.Close()
+            End Try
+            '年初余额人民币换算：仅当NC本位币不是人民币时，与凭证导入同口径；币种、原币按NC原始数据
+            Dim missedWbhlQc As New List(Of String)
+            Dim blnNcIsRmbQc As Boolean = (strNcWbdm = g_Wbdm) OrElse strNcWbdm = "CNY" OrElse strNcWbdm = "RMB"
+            If Not blnNcIsRmbQc Then
+                'NC本位币对人民币汇率（原币为0、本币有金额的按此换算）
+                Dim dblRateNcQc As Double = 0.0
+                If strNcWbdm = g_Wbdm OrElse strNcWbdm = "CNY" OrElse strNcWbdm = "RMB" Then
+                    dblRateNcQc = 1.0
+                ElseIf dictWbhlQc.ContainsKey(strNcWbdm) Then
+                    dblRateNcQc = dictWbhlQc(strNcWbdm)
+                End If
+                For Each rcQcDr As DataRow In rcDataset.Tables("gl_kmyeb").Rows
+                    Dim strQcBz As String = Trim(rcQcDr.Item("wbdm").ToString)
+                    If String.IsNullOrEmpty(strQcBz) OrElse strQcBz = "~" Then
+                        strQcBz = g_Wbdm
+                    End If
+                    Dim dblRateQc As Double = 0.0
+                    If strQcBz = g_Wbdm OrElse strQcBz = "CNY" OrElse strQcBz = "RMB" Then
+                        dblRateQc = 1.0
+                    ElseIf dictWbhlQc.ContainsKey(strQcBz) Then
+                        dblRateQc = dictWbhlQc(strQcBz)
+                    End If
+                    '借、贷两侧分别换算本币金额
+                    For Each strQcSide As String In New String() {"jf", "df"}
+                        Dim dblQcWb As Double = Val(rcQcDr.Item(strQcSide & "wb").ToString)
+                        Dim dblQcJe As Double = Val(rcQcDr.Item(strQcSide & "je").ToString)
+                        If dblQcWb <> 0 Then
+                            If dblRateQc > 0 Then
+                                rcQcDr.Item(strQcSide & "je") = System.Math.Round(dblQcWb * dblRateQc, 2, MidpointRounding.AwayFromZero)
+                            ElseIf Not missedWbhlQc.Contains(strQcBz) Then
+                                missedWbhlQc.Add(strQcBz)
+                            End If
+                        ElseIf dblQcJe <> 0 Then
+                            If dblRateNcQc > 0 Then
+                                rcQcDr.Item(strQcSide & "je") = System.Math.Round(dblQcJe * dblRateNcQc, 2, MidpointRounding.AwayFromZero)
+                            ElseIf Not String.IsNullOrEmpty(strNcWbdm) AndAlso Not missedWbhlQc.Contains(strNcWbdm) Then
+                                missedWbhlQc.Add(strNcWbdm)
+                            End If
+                        End If
+                    Next
+                Next
+            End If
             Try
                 rcOleDbConn.Open()
                 rcOleDbTrans = rcOleDbConn.BeginTransaction(IsolationLevel.Serializable)
@@ -3937,6 +4027,9 @@ list.dw,
             Finally
                 rcOleDbConn.Close()
             End Try
+            If missedWbhlQc.Count > 0 Then
+                MsgBox("以下币种未设置" & (Me.NudYear.Value - 1).ToString & "年12月或" & Me.NudYear.Value.ToString & "年1月的汇率，相关年初余额未进行人民币换算：" & Join(missedWbhlQc.ToArray, "、") & Chr(13) & "请在'币种信息设置'中维护汇率后重新导入。", MsgBoxStyle.OkOnly + MsgBoxStyle.Exclamation, "提示信息")
+            End If
 
         End If
         '客户的业务员及收款期

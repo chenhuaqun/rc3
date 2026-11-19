@@ -1,6 +1,7 @@
 Imports System.io
 Imports System.Data
 Imports System.Data.OleDb
+Imports Microsoft.Win32
 Imports System.Management
 Imports System.Security.Cryptography
 Imports System.Threading.Tasks
@@ -134,12 +135,12 @@ Module MdlMain
             'MsgBox("准备显示登录窗口")
             Dim rcFrmUserLogin As New FrmUserLogin
             If rcFrmUserLogin.ShowDialog() = DialogResult.OK Then
-                Dim currentDeviceCode = GetDeviceCodeAsync().Result
+                Dim currentDeviceCode = Task.Run(Function() GetDeviceCode()).Result
                 Dim activationFile = Path.Combine(Application.StartupPath, "license", "license.dat")
 
                 If Not File.Exists(activationFile) Then
                     Dim result = MsgBox("未检测到许可证文件，请先注册和激活。", MsgBoxStyle.OkCancel + MsgBoxStyle.Information, "提示信息")
-                    If result = MsgBoxResult.OK Then
+                    If result = MsgBoxResult.Ok Then
                         Dim frmReg As New FrmRegister
                         frmReg.ShowDialog()
                     End If
@@ -152,9 +153,12 @@ Module MdlMain
                     Try
                         Dim content = File.ReadAllText(activationFile)
                         Dim parts = content.Split("|"c)
-                        If parts.Length >= 1 AndAlso parts(0) <> currentDeviceCode Then
+                        Dim blnDeviceMatched As Boolean = (parts.Length >= 1) AndAlso
+                            (String.Equals(parts(0), currentDeviceCode, StringComparison.OrdinalIgnoreCase) OrElse
+                             String.Equals(parts(0), Task.Run(Function() GetDeviceCodeLegacy()).Result, StringComparison.OrdinalIgnoreCase))
+                        If Not blnDeviceMatched Then
                             Dim result = MsgBox("检测到硬件变更，设备ID不匹配，请重新激活。", MsgBoxStyle.OkCancel + MsgBoxStyle.Information, "提示信息")
-                            If result = MsgBoxResult.OK Then
+                            If result = MsgBoxResult.Ok Then
                                 Dim frmReg As New FrmRegister
                                 frmReg.ShowDialog()
                             End If
@@ -531,79 +535,268 @@ Module MdlMain
         End If
     End Function
 
+    ''' <summary>
+    ''' 获取设备码（新算法 v2）。内部已做容错，不会抛出异常。
+    ''' </summary>
     Public Function GetDeviceCodeAsync() As Task(Of String)
-        Return Task.Run(Function()
-                            Try
-                                Dim parts As New List(Of String)
-
-                                ' 1. CPU ProcessorId
-                                parts.Add(QueryWmiFirst("SELECT ProcessorId FROM Win32_Processor", "ProcessorId"))
-
-                                ' 2. 主板序列号
-                                parts.Add(QueryWmiFirst("SELECT SerialNumber FROM Win32_BaseBoard", "SerialNumber"))
-
-                                ' 3. 所有物理磁盘序列号
-                                For Each sn As String In QueryWmiAll("SELECT SerialNumber FROM Win32_DiskDrive WHERE MediaType IS NOT NULL", "SerialNumber")
-                                    parts.Add(sn)
-                                Next
-
-                                ' 4. BIOS 序列号
-                                parts.Add(QueryWmiFirst("SELECT SerialNumber FROM Win32_BIOS", "SerialNumber"))
-
-                                ' 5. 所有启用网卡 MAC（排序后）
-                                Dim macs As List(Of String) = QueryWmiAll("SELECT MACAddress FROM Win32_NetworkAdapter WHERE NetEnabled = True", "MACAddress")
-                                macs = macs.Select(Function(m) m.Replace(":", "").ToUpper()).ToList()
-                                macs.Sort()
-                                parts.AddRange(macs)
-
-                                ' 6. 计算机名
-                                parts.Add(Environment.MachineName.ToUpper())
-
-                                ' 过滤空值和占位符
-                                Dim placeholders As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From
-                                    {"", "TO BE FILLED BY O.E.M.", "DEFAULT STRING", "NONE", "00000000", "NA", "NULL"}
-                                Dim valid As List(Of String) = parts.Where(Function(p) Not placeholders.Contains(p?.Trim())).ToList()
-
-                                If valid.Count >= 2 Then
-                                    Return ComputeHash(String.Join("|", valid))
-                                Else
-                                    Return ComputeHash(GetPersistentDeviceId())
-                                End If
-
-                            Catch ex As Exception
-                                Return ComputeHash(GetPersistentDeviceId())
-                            End Try
-                        End Function)
+        Return Task.Run(Function() GetDeviceCode())
     End Function
 
-    Private Function QueryWmiFirst(query As String, field As String) As String
+    ''' <summary>
+    ''' 获取设备码（新算法 v2）。
+    ''' 取值顺序：SMBIOS UUID → Windows MachineGuid → CPU/主板/BIOS/磁盘序列号组合 → 持久化 ID 文件。
+    ''' 不再使用计算机名、网卡 MAC 等容易变化的项目。
+    ''' </summary>
+    Public Function GetDeviceCode() As String
+        Dim sbLog As New StringBuilder()
+        sbLog.AppendLine("==== " & Now.ToString("yyyy-MM-dd HH:mm:ss") & " 设备码(v2) ====")
         Try
-            Using searcher As New ManagementObjectSearcher(query)
-                For Each obj As ManagementObject In searcher.Get()
-                    Dim val = obj(field)?.ToString()
-                    If Not String.IsNullOrEmpty(val) Then Return val
-                Next
-            End Using
-        Catch
+            Dim strCode As String = ComputeDeviceCodeV2(sbLog)
+            sbLog.AppendLine("设备码：" & strCode)
+            WriteDeviceLog(sbLog)
+            Return strCode
+        Catch ex As Exception
+            sbLog.AppendLine("异常：" & ex.ToString())
+            Try
+                Dim strCode As String = ComputeHash("RC3-V2|PID|" & GetPersistentDeviceId())
+                sbLog.AppendLine("回退到持久化 ID：" & strCode)
+                WriteDeviceLog(sbLog)
+                Return strCode
+            Catch ex2 As Exception
+                sbLog.AppendLine("持久化 ID 失败：" & ex2.Message)
+                WriteDeviceLog(sbLog)
+                Return ComputeHash("RC3-V2|EMPTY|" & Environment.MachineName.ToUpper())
+            End Try
         End Try
-        Return ""
     End Function
 
-    Private Function QueryWmiAll(query As String, field As String) As List(Of String)
+    ''' <summary>
+    ''' 旧版设备码算法，仅用于兼容已发出的许可证，不要修改其计算内容。
+    ''' </summary>
+    Public Function GetDeviceCodeLegacy() As String
+        Dim sbLog As New StringBuilder()
+        Try
+            Dim parts As New List(Of String)
+
+            ' 1. CPU ProcessorId
+            parts.Add(QueryWmiFirst("SELECT ProcessorId FROM Win32_Processor", "ProcessorId", sbLog))
+
+            ' 2. 主板序列号
+            parts.Add(QueryWmiFirst("SELECT SerialNumber FROM Win32_BaseBoard", "SerialNumber", sbLog))
+
+            ' 3. 所有物理磁盘序列号
+            For Each sn As String In QueryWmiAll("SELECT SerialNumber FROM Win32_DiskDrive WHERE MediaType IS NOT NULL", "SerialNumber", sbLog)
+                parts.Add(sn)
+            Next
+
+            ' 4. BIOS 序列号
+            parts.Add(QueryWmiFirst("SELECT SerialNumber FROM Win32_BIOS", "SerialNumber", sbLog))
+
+            ' 5. 所有启用网卡 MAC（排序后）
+            Dim macs As List(Of String) = QueryWmiAll("SELECT MACAddress FROM Win32_NetworkAdapter WHERE NetEnabled = True", "MACAddress", sbLog)
+            macs = macs.Select(Function(m) m.Replace(":", "").ToUpper()).ToList()
+            macs.Sort()
+            parts.AddRange(macs)
+
+            ' 6. 计算机名
+            parts.Add(Environment.MachineName.ToUpper())
+
+            ' 过滤空值和占位符
+            Dim placeholders As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From
+                {"", "TO BE FILLED BY O.E.M.", "DEFAULT STRING", "NONE", "00000000", "NA", "NULL"}
+            Dim valid As List(Of String) = parts.Where(Function(p) Not placeholders.Contains(p?.Trim())).ToList()
+
+            If valid.Count >= 2 Then
+                Return ComputeHash(String.Join("|", valid))
+            Else
+                Return ComputeHash(LegacyGetPersistentDeviceId())
+            End If
+
+        Catch ex As Exception
+            Return ComputeHash(LegacyGetPersistentDeviceId())
+        End Try
+    End Function
+
+    ''' <summary>
+    ''' 返回所有可用于校验的设备码：新算法在前，旧算法兜底，避免老许可证失效。
+    ''' </summary>
+    Public Function GetDeviceCodeCandidates() As List(Of String)
         Dim result As New List(Of String)
         Try
-            Using searcher As New ManagementObjectSearcher(query)
-                For Each obj As ManagementObject In searcher.Get()
-                    Dim val = obj(field)?.ToString()
-                    If Not String.IsNullOrEmpty(val) Then result.Add(val)
-                Next
-            End Using
+            result.Add(GetDeviceCode())
+        Catch
+        End Try
+        Try
+            Dim strLegacy As String = GetDeviceCodeLegacy()
+            If Not String.IsNullOrEmpty(strLegacy) AndAlso Not result.Contains(strLegacy) Then
+                result.Add(strLegacy)
+            End If
         Catch
         End Try
         Return result
     End Function
 
+    Private Function ComputeDeviceCodeV2(log As StringBuilder) As String
+        ' 1. SMBIOS UUID：最稳定，重装系统不变，换主板才变
+        Dim strUuid As String = Trim(QueryWmiFirst("SELECT UUID FROM Win32_ComputerSystemProduct", "UUID", log))
+        If Not IsPlaceholderValue(strUuid) Then
+            log.AppendLine("来源：SMBIOS UUID")
+            Return ComputeHash("RC3-V2|SMBIOS|" & strUuid.Replace("-", "").ToUpper())
+        End If
+
+        ' 2. Windows 安装 MachineGuid：WMI 不可用时仍可读取
+        Dim strMachineGuid As String = GetMachineGuid()
+        If Not IsPlaceholderValue(strMachineGuid) Then
+            log.AppendLine("来源：MachineGuid")
+            Return ComputeHash("RC3-V2|MGUID|" & strMachineGuid.ToUpper())
+        End If
+
+        ' 3. 硬件序列号组合：至少两项有效才采用，避免单项缺失导致漂移
+        Dim parts As New List(Of String)
+        Dim strCpu As String = Trim(QueryWmiFirst("SELECT ProcessorId FROM Win32_Processor", "ProcessorId", log))
+        Dim strBoard As String = Trim(QueryWmiFirst("SELECT SerialNumber FROM Win32_BaseBoard", "SerialNumber", log))
+        Dim strBios As String = Trim(QueryWmiFirst("SELECT SerialNumber FROM Win32_BIOS", "SerialNumber", log))
+        Dim strDisk As String = Trim(QueryWmiFirst("SELECT SerialNumber FROM Win32_DiskDrive WHERE Index = 0", "SerialNumber", log))
+        If Not IsPlaceholderValue(strCpu) Then parts.Add("CPU=" & strCpu.ToUpper())
+        If Not IsPlaceholderValue(strBoard) Then parts.Add("BOARD=" & strBoard.ToUpper())
+        If Not IsPlaceholderValue(strBios) Then parts.Add("BIOS=" & strBios.ToUpper())
+        If Not IsPlaceholderValue(strDisk) Then parts.Add("DISK=" & strDisk.ToUpper())
+        If parts.Count >= 2 Then
+            log.AppendLine("来源：硬件序列号组合(" & parts.Count & "项)")
+            Return ComputeHash("RC3-V2|HW|" & String.Join("|", parts))
+        End If
+
+        ' 4. 持久化 ID 文件（放在 ProgramData，所有用户共享）
+        log.AppendLine("来源：持久化 ID 文件")
+        Return ComputeHash("RC3-V2|PID|" & GetPersistentDeviceId())
+    End Function
+
+    Private Function GetMachineGuid() As String
+        For Each view As RegistryView In New RegistryView() {RegistryView.Registry64, RegistryView.Registry32}
+            Try
+                Using baseKey As RegistryKey = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, view)
+                    Using key As RegistryKey = baseKey.OpenSubKey("SOFTWARE\Microsoft\Cryptography")
+                        If key IsNot Nothing Then
+                            Dim val As Object = key.GetValue("MachineGuid")
+                            If val IsNot Nothing Then
+                                Dim strVal As String = val.ToString().Trim()
+                                If Not String.IsNullOrEmpty(strVal) Then Return strVal
+                            End If
+                        End If
+                    End Using
+                End Using
+            Catch
+            End Try
+        Next
+        Return ""
+    End Function
+
+    Private Function IsPlaceholderValue(value As String) As Boolean
+        If String.IsNullOrWhiteSpace(value) Then Return True
+        Dim strVal As String = value.Trim()
+        Dim placeholders As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From
+            {"", "TO BE FILLED BY O.E.M.", "TO BE FILLED BY OEM", "DEFAULT STRING", "NONE", "NA", "N/A", "NULL",
+             "NOT APPLICABLE", "NOT PRESENT", "NOT SETTABLE", "SYSTEM SERIAL NUMBER", "OEM", "UNKNOWN", "INVALID",
+             "0", "00000000", "0000000000000000"}
+        If placeholders.Contains(strVal) Then Return True
+        '全 0、全 F、全 X 的 UUID（主板厂商默认值）
+        Dim strBare As String = strVal.Replace("-", "").Replace(" ", "")
+        If strBare.Length >= 8 AndAlso
+            (strBare.All(Function(c) c = "0"c) OrElse strBare.All(Function(c) c = "F"c) OrElse strBare.All(Function(c) c = "X"c)) Then
+            Return True
+        End If
+        'AMI 默认 UUID
+        If strBare.StartsWith("03000200", StringComparison.OrdinalIgnoreCase) Then Return True
+        Return False
+    End Function
+
+    Private Function QueryWmiFirst(query As String, field As String, log As StringBuilder) As String
+        For Each strVal As String In QueryWmi(query, field, log)
+            If Not String.IsNullOrEmpty(strVal) Then Return strVal
+        Next
+        Return ""
+    End Function
+
+    Private Function QueryWmiAll(query As String, field As String, log As StringBuilder) As List(Of String)
+        Return QueryWmi(query, field, log)
+    End Function
+
+    Private Function QueryWmi(query As String, field As String, log As StringBuilder) As List(Of String)
+        Dim result As New List(Of String)
+        Try
+            Dim scope As New ManagementScope("\\.\root\cimv2")
+            scope.Options.Timeout = TimeSpan.FromSeconds(5)
+            Dim options As New EnumerationOptions()
+            options.ReturnImmediately = True
+            options.Rewindable = False
+            options.Timeout = TimeSpan.FromSeconds(5)
+            Using searcher As New ManagementObjectSearcher(scope, New ObjectQuery(query), options)
+                For Each obj As ManagementObject In searcher.Get()
+                    Try
+                        Dim val As Object = obj(field)
+                        If val IsNot Nothing AndAlso Not DBNull.Value.Equals(val) Then
+                            Dim strVal As String = val.ToString()
+                            If strVal.Length > 0 Then result.Add(strVal)
+                        End If
+                    Catch ex As Exception
+                        log.AppendLine("WMI 字段读取失败 " & field & "：" & ex.Message)
+                    End Try
+                Next
+            End Using
+            log.AppendLine("WMI OK " & query & " -> " & result.Count & " 条")
+        Catch ex As Exception
+            log.AppendLine("WMI 失败 " & query & "：" & ex.Message)
+        End Try
+        Return result
+    End Function
+
+    Private Sub WriteDeviceLog(log As StringBuilder)
+        Try
+            Dim strDir As String = IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "RC3")
+            If Not IO.Directory.Exists(strDir) Then IO.Directory.CreateDirectory(strDir)
+            IO.File.AppendAllText(IO.Path.Combine(strDir, "device.log"), log.ToString())
+        Catch
+        End Try
+    End Sub
+
     Private Function GetPersistentDeviceId() As String
+        Dim strFileName As String = "device.id"
+        Dim strNewPath As String = IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "RC3", strFileName)
+        Try
+            If IO.File.Exists(strNewPath) Then
+                Dim strId As String = IO.File.ReadAllText(strNewPath).Trim()
+                If Not String.IsNullOrEmpty(strId) Then Return strId
+            End If
+        Catch
+        End Try
+        '兼容并迁移旧位置 %LOCALAPPDATA%\RC3\device.id
+        Dim strOldPath As String = IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RC3", strFileName)
+        Try
+            If IO.File.Exists(strOldPath) Then
+                Dim strOldId As String = IO.File.ReadAllText(strOldPath).Trim()
+                If Not String.IsNullOrEmpty(strOldId) Then
+                    Try
+                        Dim strDir As String = IO.Path.GetDirectoryName(strNewPath)
+                        If Not IO.Directory.Exists(strDir) Then IO.Directory.CreateDirectory(strDir)
+                        IO.File.WriteAllText(strNewPath, strOldId)
+                    Catch
+                    End Try
+                    Return strOldId
+                End If
+            End If
+        Catch
+        End Try
+        Dim strNewId As String = Guid.NewGuid().ToString("N")
+        Try
+            Dim strDir2 As String = IO.Path.GetDirectoryName(strNewPath)
+            If Not IO.Directory.Exists(strDir2) Then IO.Directory.CreateDirectory(strDir2)
+            IO.File.WriteAllText(strNewPath, strNewId)
+        Catch
+        End Try
+        Return strNewId
+    End Function
+
+    Private Function LegacyGetPersistentDeviceId() As String
         Dim path = IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RC3", "device.id")
         Dim dir = IO.Path.GetDirectoryName(path)
         If Not IO.Directory.Exists(dir) Then IO.Directory.CreateDirectory(dir)

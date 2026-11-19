@@ -11,8 +11,8 @@ Public Class FrmRegister
 
     ' 窗体加载时自动获取设备码
     Private Async Sub FrmRegister_Load(sender As Object, e As EventArgs) Handles MyBase.Load
-        ' 1. 获取当前设备的硬件设备码（异步）
-        Dim currentDeviceCode = Await GetDeviceCodeAsync()
+        ' 1. 获取当前设备的硬件设备码（异步，兼容旧算法）
+        Dim currentDeviceCode = Await Task.Run(Function() MdlMain.GetDeviceCode())
         txtDeviceCodeActivate.Text = currentDeviceCode
 
         ' 2. 尝试读取本地保存的激活信息
@@ -26,9 +26,16 @@ Public Class FrmRegister
                     Dim savedLicenseKey = parts(1)
                     Dim activationTime = parts(2)
 
-                    ' 3. 判断设备码是否一致
-                    If savedDeviceCode = currentDeviceCode Then
+                    ' 3. 判断设备码是否一致（先按新算法，不匹配再按旧算法兼容）
+                    Dim blnDeviceMatched As Boolean = String.Equals(savedDeviceCode, currentDeviceCode, StringComparison.OrdinalIgnoreCase)
+                    If Not blnDeviceMatched Then
+                        Dim strLegacyCode = Await Task.Run(Function() MdlMain.GetDeviceCodeLegacy())
+                        blnDeviceMatched = String.Equals(savedDeviceCode, strLegacyCode, StringComparison.OrdinalIgnoreCase)
+                    End If
+                    If blnDeviceMatched Then
                         ' 设备匹配，说明本机已激活
+                        '显示许可证对应的设备码，保证与服务器签发的密钥一致
+                        txtDeviceCodeActivate.Text = savedDeviceCode
                         txtLicenseKey.Text = savedLicenseKey       ' 显示许可证密钥
                         ' 可选：显示激活时间（假设有一个 Label 控件名为 lblActivationTime）
                         lblActivationTime.Text = $"激活时间：{activationTime}"
@@ -171,100 +178,7 @@ Public Class FrmRegister
         IO.File.WriteAllText(infoFile, content)
     End Sub
 
-    ' ==================== 增强版设备码获取函数 ====================
-    Private Function GetDeviceCodeAsync() As Task(Of String)
-        Return Task.Run(Function()
-                            Try
-                                Dim parts As New List(Of String)
-
-                                ' 1. CPU ProcessorId
-                                parts.Add(QueryWmiFirst("SELECT ProcessorId FROM Win32_Processor", "ProcessorId"))
-
-                                ' 2. 主板序列号
-                                parts.Add(QueryWmiFirst("SELECT SerialNumber FROM Win32_BaseBoard", "SerialNumber"))
-
-                                ' 3. 所有物理磁盘序列号
-                                For Each sn As String In QueryWmiAll("SELECT SerialNumber FROM Win32_DiskDrive WHERE MediaType IS NOT NULL", "SerialNumber")
-                                    parts.Add(sn)
-                                Next
-
-                                ' 4. BIOS 序列号
-                                parts.Add(QueryWmiFirst("SELECT SerialNumber FROM Win32_BIOS", "SerialNumber"))
-
-                                ' 5. 所有启用网卡 MAC（排序后）
-                                Dim macs As List(Of String) = QueryWmiAll("SELECT MACAddress FROM Win32_NetworkAdapter WHERE NetEnabled = True", "MACAddress")
-                                macs = macs.Select(Function(m) m.Replace(":", "").ToUpper()).ToList()
-                                macs.Sort()
-                                parts.AddRange(macs)
-
-                                ' 6. 计算机名
-                                parts.Add(Environment.MachineName.ToUpper())
-
-                                ' 过滤空值和占位符
-                                Dim placeholders As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From
-                                    {"", "TO BE FILLED BY O.E.M.", "DEFAULT STRING", "NONE", "00000000", "NA", "NULL"}
-                                Dim valid As List(Of String) = parts.Where(Function(p) Not placeholders.Contains(p?.Trim())).ToList()
-
-                                If valid.Count >= 2 Then
-                                    Return ComputeHash(String.Join("|", valid))
-                                Else
-                                    Return ComputeHash(GetPersistentDeviceId())
-                                End If
-
-                            Catch ex As Exception
-                                Return ComputeHash(GetPersistentDeviceId())
-                            End Try
-                        End Function)
-    End Function
-
-    Private Function QueryWmiFirst(query As String, field As String) As String
-        Try
-            Using searcher As New ManagementObjectSearcher(query)
-                For Each obj As ManagementObject In searcher.Get()
-                    Dim val = obj(field)?.ToString()
-                    If Not String.IsNullOrEmpty(val) Then Return val
-                Next
-            End Using
-        Catch
-        End Try
-        Return ""
-    End Function
-
-    Private Function QueryWmiAll(query As String, field As String) As List(Of String)
-        Dim result As New List(Of String)
-        Try
-            Using searcher As New ManagementObjectSearcher(query)
-                For Each obj As ManagementObject In searcher.Get()
-                    Dim val = obj(field)?.ToString()
-                    If Not String.IsNullOrEmpty(val) Then result.Add(val)
-                Next
-            End Using
-        Catch
-        End Try
-        Return result
-    End Function
-
-    Private Function GetPersistentDeviceId() As String
-        Dim path = IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RC3", "device.id")
-        Dim dir = IO.Path.GetDirectoryName(path)
-        If Not IO.Directory.Exists(dir) Then IO.Directory.CreateDirectory(dir)
-        If IO.File.Exists(path) Then
-            Return IO.File.ReadAllText(path)
-        Else
-            Dim guid = Guid.NewGuid().ToString("N")
-            IO.File.WriteAllText(path, guid)
-            Return guid
-        End If
-    End Function
-
-    Private Function ComputeHash(input As String) As String
-        Using sha As System.Security.Cryptography.SHA256 = System.Security.Cryptography.SHA256.Create()
-            Dim bytes = Encoding.UTF8.GetBytes(input)
-            Dim hash = sha.ComputeHash(bytes)
-            Return BitConverter.ToString(hash).Replace("-", "").ToLower()
-        End Using
-    End Function
-
+    ' 设备码算法统一放在 MdlMain 中，避免注册窗口与启动校验算出不同的码
     Private Sub LinkLabelRegister_Click(sender As Object, e As LinkLabelLinkClickedEventArgs) Handles LinkLabelRegister.LinkClicked
         ' 替换为你的注册页面网址
         Dim url As String = "https://richen.dpdns.org/auth?tab=register"

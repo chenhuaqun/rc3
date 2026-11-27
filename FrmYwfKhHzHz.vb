@@ -1,4 +1,5 @@
 Imports System.Data.OleDb
+Imports System.Text
 
 Public Class FrmYwfKhHzHz
     '建立数据适配器
@@ -18,6 +19,8 @@ Public Class FrmYwfKhHzHz
         Me.NudYear.Value = Mid(g_Kjqj, 1, 4)
         Me.NudMonthBegin.Value = Mid(g_Kjqj, 5, 2)
         Me.NudMonthEnd.Value = Mid(g_Kjqj, 5, 2)
+        '默认保持原有口径：按账套展开
+        Me.CheckBox2.Checked = True
         '预选单位编码数据
         Try
             sysOleDbConn.Open()
@@ -65,16 +68,16 @@ Public Class FrmYwfKhHzHz
             Case Keys.F3
                 Dim rcFrm As New models.FrmF3KeyPress
                 With rcFrm
-                    .paraOleDbConn = rcOleDbConn
-                    .paraTableName = "rc_zyxx"
-                    .paraField1 = "zydm"
-                    .paraField2 = "zymc"
-                    .paraField3 = "zysm"
-                    .paraTitle = "职员"
-                    .paraOldValue = ""
-                    .paraAddName = ""
+                    .ParaOleDbConn = rcOleDbConn
+                    .ParaTableName = "rc_zyxx"
+                    .ParaField1 = "zydm"
+                    .ParaField2 = "zymc"
+                    .ParaField3 = "zysm"
+                    .ParaTitle = "职员"
+                    .ParaOldValue = ""
+                    .ParaAddName = ""
                     If .ShowDialog = DialogResult.OK Then
-                        TxtZydm.Text = Trim(.paraField1)
+                        TxtZydm.Text = Trim(.ParaField1)
                     End If
                 End With
         End Select
@@ -118,18 +121,18 @@ Public Class FrmYwfKhHzHz
             Case Keys.F3
                 Dim rcFrm As New models.FrmF3KeyPress
                 With rcFrm
-                    .paraOleDbConn = rcOleDbConn
-                    .paraTableName = "rc_khxx"
-                    .paraField1 = "khdm"
-                    .paraField2 = "khmc"
-                    .paraField3 = "khsm"
-                    .paraCondition = "0=0"
-                    .paraOrderField = "khmc"
-                    .paraTitle = "客户"
-                    .paraOldValue = ""
-                    .paraAddName = ""
+                    .ParaOleDbConn = rcOleDbConn
+                    .ParaTableName = "rc_khxx"
+                    .ParaField1 = "khdm"
+                    .ParaField2 = "khmc"
+                    .ParaField3 = "khsm"
+                    .ParaCondition = "0=0"
+                    .ParaOrderField = "khmc"
+                    .ParaTitle = "客户"
+                    .ParaOldValue = ""
+                    .ParaAddName = ""
                     If .ShowDialog = DialogResult.OK Then
-                        TxtKhdm.Text = Trim(.paraField1)
+                        TxtKhdm.Text = Trim(.ParaField1)
                     End If
                 End With
             Case Keys.Down
@@ -185,12 +188,42 @@ Public Class FrmYwfKhHzHz
         Next
     End Sub
 
+#Region "按账套取数SQL"
+
+    '单个账套的查询分支，内容与原逐账套查询完全一致，供 UNION ALL 拼接使用
+    Private Function BuildYwfKhDwdmSql(ByVal strDwdm As String, ByVal strDwmc As String) As String
+        Return "SELECT '" & strDwdm & "' AS dwdm,'" & strDwmc & "' AS dwmc,aa.khdm,aa.khmc,aa.zydm,aa.zymc,aa.xslbdm,aa.ywfbl,aa.newkhbl,aa.skqx,aa.byjf,aa.bydf,bb.qmye,aa.ywf_bz,aa.ywf_newkh,aa.ywf_zl,aa.cdhpje,aa.ywf_cdhp,aa.gylpjje,aa.ywf_gylpj,aa.xjdhje,aa.ywf_xjdh,aa.tiexije,aa.ywf_tx,aa.skje_yj,aa.yongjinje,aa.ywf_yj,aa.daizhang,aa.ywf_dz,aa.susong,aa.ywf_ss,aa.ywf_hlc,aa.ywf_hj FROM (SELECT gl_ywfjsb.khdm,gl_ywfjsb.khmc,gl_ywfjsb.zydm,gl_ywfjsb.zymc,gl_ywfjsb.xslbdm,AVG(gl_ywfjsb.ywfbl) AS ywfbl,AVG(gl_ywfjsb.newkhbl) AS newkhbl,AVG(gl_ywfjsb.skqx) AS skqx,SUM(gl_ywfjsb.byjf) AS byjf,SUM(gl_ywfjsb.bydf) AS bydf,SUM(gl_ywfjsb.ywf_bz) AS ywf_bz,SUM(gl_ywfjsb.ywf_newkh) AS ywf_newkh,SUM(0 - gl_ywfjsb.ywf_zl) AS ywf_zl,SUM(gl_ywfjsb.cdhpje) AS cdhpje,SUM(0 - gl_ywfjsb.ywf_cdhp) AS ywf_cdhp,SUM(gl_ywfjsb.gylpjje) AS gylpjje,SUM(0 - gl_ywfjsb.ywf_gylpj) AS ywf_gylpj,SUM(gl_ywfjsb.xjdhje) AS xjdhje,SUM(gl_ywfjsb.ywf_xjdh) AS ywf_xjdh,SUM(gl_ywfjsb.tiexije) AS tiexije, SUM(0 - gl_ywfjsb.ywf_tx) AS ywf_tx,SUM(gl_ywfjsb.skje_yj) AS skje_yj,SUM(gl_ywfjsb.yongjinje) AS yongjinje,SUM(0 - gl_ywfjsb.ywf_yj) AS ywf_yj,SUM(gl_ywfjsb.daizhang) AS daizhang,SUM(0 - gl_ywfjsb.ywf_dz) AS ywf_dz,SUM(gl_ywfjsb.susong) AS susong,SUM(0 - gl_ywfjsb.ywf_ss) AS ywf_ss,SUM(gl_ywfjsb.ywf_hlc) AS ywf_hlc,SUM(NVL(gl_ywfjsb.ywf_bz,0) + NVL(gl_ywfjsb.ywf_newkh,0) - NVL(gl_ywfjsb.ywf_zl,0) - NVL(gl_ywfjsb.ywf_cdhp,0) - NVL(gl_ywfjsb.ywf_gylpj,0) + NVL(gl_ywfjsb.ywf_xjdh,0) - NVL(gl_ywfjsb.ywf_tx,0) - NVL(gl_ywfjsb.ywf_yj,0) - NVL(gl_ywfjsb.ywf_dz,0) - NVL(gl_ywfjsb.ywf_ss,0) + NVL(gl_ywfjsb.ywf_hlc,0)) AS ywf_hj FROM rcdata_" & strDwdm & ".gl_ywfjsb WHERE cperiod >= ? AND cperiod <= ?" & IIf(Not String.IsNullOrEmpty(Me.TxtZydm.Text), " AND gl_ywfjsb.zydm ='" & Me.TxtZydm.Text & "'", "") & IIf(Not String.IsNullOrEmpty(Me.TxtKhdm.Text), " AND gl_ywfjsb.khdm ='" & Me.TxtKhdm.Text & "'", "") & " GROUP BY gl_ywfjsb.khdm,gl_ywfjsb.khmc,gl_ywfjsb.zydm,gl_ywfjsb.zymc,gl_ywfjsb.xslbdm) aa LEFT JOIN (SELECT gl_ywfjsb.khdm,SUM(gl_ywfjsb.qmye) AS qmye FROM rcdata_" & strDwdm & ".gl_ywfjsb WHERE gl_ywfjsb.cperiod = ?" & IIf(Not String.IsNullOrEmpty(Me.TxtZydm.Text), " AND gl_ywfjsb.zydm ='" & Me.TxtZydm.Text & "'", "") & IIf(Not String.IsNullOrEmpty(Me.TxtKhdm.Text), " AND gl_ywfjsb.khdm ='" & Me.TxtKhdm.Text & "'", "") & " GROUP BY gl_ywfjsb.khdm) bb ON aa.khdm = bb.khdm"
+    End Function
+
+    '不按账套展开：把各账套 UNION ALL 的结果再汇总到同一客户+职员+销售类别
+    'qmye 在单个账套内是按客户取的，同一客户有多个职员/类别时会重复出现，
+    '因此用 ROW_NUMBER 按“账套+客户”只取一行，避免跨账套累加时重复计算
+    Private Function WrapYwfKhTotalSql(ByVal strUnionSql As String) As String
+        Dim sb As New StringBuilder
+        sb.Append("SELECT '合计' AS dwdm,'合计' AS dwmc,")
+        sb.Append("u.khdm,MAX(u.khmc) AS khmc,u.zydm,MAX(u.zymc) AS zymc,u.xslbdm,")
+        sb.Append("CAST(NULL AS NUMBER) AS ywfbl,CAST(NULL AS NUMBER) AS newkhbl,CAST(NULL AS NUMBER) AS skqx,")
+        sb.Append("SUM(u.byjf) AS byjf,SUM(u.bydf) AS bydf,")
+        sb.Append("SUM(CASE WHEN u.rn = 1 THEN NVL(u.qmye,0) ELSE 0 END) AS qmye,")
+        sb.Append("SUM(u.ywf_bz) AS ywf_bz,SUM(u.ywf_newkh) AS ywf_newkh,SUM(u.ywf_zl) AS ywf_zl,")
+        sb.Append("SUM(u.cdhpje) AS cdhpje,SUM(u.ywf_cdhp) AS ywf_cdhp,SUM(u.gylpjje) AS gylpjje,SUM(u.ywf_gylpj) AS ywf_gylpj,")
+        sb.Append("SUM(u.xjdhje) AS xjdhje,SUM(u.ywf_xjdh) AS ywf_xjdh,SUM(u.tiexije) AS tiexije,SUM(u.ywf_tx) AS ywf_tx,")
+        sb.Append("SUM(u.skje_yj) AS skje_yj,SUM(u.yongjinje) AS yongjinje,SUM(u.ywf_yj) AS ywf_yj,")
+        sb.Append("SUM(u.daizhang) AS daizhang,SUM(u.ywf_dz) AS ywf_dz,SUM(u.susong) AS susong,SUM(u.ywf_ss) AS ywf_ss,")
+        sb.Append("SUM(u.ywf_hlc) AS ywf_hlc,SUM(u.ywf_hj) AS ywf_hj")
+        sb.Append(" FROM (SELECT t.*,ROW_NUMBER() OVER (PARTITION BY t.dwdm,t.khdm ORDER BY t.zydm,t.xslbdm) AS rn FROM (")
+        sb.Append(strUnionSql)
+        sb.Append(") t) u GROUP BY u.zydm,u.khdm,u.xslbdm")
+        Return sb.ToString
+    End Function
+#End Region
+
     Private Sub BtnOk_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles BtnOk.Click
         Dim i As Integer
         Dim dateKsrq As Date '成本结转开始日期
         Dim dateJsrq As Date '成本结转结束日期
-        dateKsrq = getInvBegin(Me.NudYear.Value, Me.NudMonthBegin.Value)
-        dateJsrq = getInvEnd(Me.NudYear.Value, Me.NudMonthBegin.Value)
+        dateKsrq = GetInvBegin(Me.NudYear.Value, Me.NudMonthBegin.Value)
+        dateJsrq = GetInvEnd(Me.NudYear.Value, Me.NudMonthBegin.Value)
         Try
             rcOleDbConn.Open()
             rcOleDbTrans = rcOleDbConn.BeginTransaction(IsolationLevel.ReadCommitted)
@@ -198,18 +231,37 @@ Public Class FrmYwfKhHzHz
             rcOleDbCommand.Transaction = rcOleDbTrans
             rcOleDbCommand.CommandTimeout = 300
             rcOleDbCommand.CommandType = CommandType.Text
-            If rcDataSet.Tables("gl_ywfjsb") IsNot Nothing Then
-                rcDataSet.Tables("gl_ywfjsb").Clear()
+            If rcDataset.Tables("gl_ywfjsb") IsNot Nothing Then
+                rcDataset.Tables("gl_ywfjsb").Clear()
             End If
+            Dim sbSql As New StringBuilder
+            Dim intDwdmCount As Integer = 0
             For i = 0 To Me.ListBoxYixuanDwdm.Items.Count - 1
-                rcOleDbCommand.CommandText = "SELECT '" & Mid(Me.ListBoxYixuanDwdm.Items(i), 1, InStr(Me.ListBoxYixuanDwdm.Items(i), " ") - 1) & "' AS dwdm,'" & Mid(Me.ListBoxYixuanDwdm.Items(i), InStr(Me.ListBoxYixuanDwdm.Items(i), " ")) & "' AS dwmc,aa.khdm,aa.khmc,aa.zydm,aa.zymc,aa.xslbdm,aa.ywfbl,aa.newkhbl,aa.skqx,aa.byjf,aa.bydf,bb.qmye,aa.ywf_bz,aa.ywf_newkh,aa.ywf_zl,aa.cdhpje,aa.ywf_cdhp,aa.gylpjje,aa.ywf_gylpj,aa.xjdhje,aa.ywf_xjdh,aa.tiexije,aa.ywf_tx,aa.skje_yj,aa.yongjinje,aa.ywf_yj,aa.daizhang,aa.ywf_dz,aa.susong,aa.ywf_ss,aa.ywf_hlc,aa.ywf_hj FROM (SELECT gl_ywfjsb.khdm,gl_ywfjsb.khmc,gl_ywfjsb.zydm,gl_ywfjsb.zymc,gl_ywfjsb.xslbdm,AVG(gl_ywfjsb.ywfbl) AS ywfbl,AVG(gl_ywfjsb.newkhbl) AS newkhbl,AVG(gl_ywfjsb.skqx) AS skqx,SUM(gl_ywfjsb.byjf) AS byjf,SUM(gl_ywfjsb.bydf) AS bydf,SUM(gl_ywfjsb.ywf_bz) AS ywf_bz,SUM(gl_ywfjsb.ywf_newkh) AS ywf_newkh,SUM(0 - gl_ywfjsb.ywf_zl) AS ywf_zl,SUM(gl_ywfjsb.cdhpje) AS cdhpje,SUM(0 - gl_ywfjsb.ywf_cdhp) AS ywf_cdhp,SUM(gl_ywfjsb.gylpjje) AS gylpjje,SUM(0 - gl_ywfjsb.ywf_gylpj) AS ywf_gylpj,SUM(gl_ywfjsb.xjdhje) AS xjdhje,SUM(gl_ywfjsb.ywf_xjdh) AS ywf_xjdh,SUM(gl_ywfjsb.tiexije) AS tiexije, SUM(0 - gl_ywfjsb.ywf_tx) AS ywf_tx,SUM(gl_ywfjsb.skje_yj) AS skje_yj,SUM(gl_ywfjsb.yongjinje) AS yongjinje,SUM(0 - gl_ywfjsb.ywf_yj) AS ywf_yj,SUM(gl_ywfjsb.daizhang) AS daizhang,SUM(0 - gl_ywfjsb.ywf_dz) AS ywf_dz,SUM(gl_ywfjsb.susong) AS susong,SUM(0 - gl_ywfjsb.ywf_ss) AS ywf_ss,SUM(gl_ywfjsb.ywf_hlc) AS ywf_hlc,SUM(NVL(gl_ywfjsb.ywf_bz,0) + NVL(gl_ywfjsb.ywf_newkh,0) - NVL(gl_ywfjsb.ywf_zl,0) - NVL(gl_ywfjsb.ywf_cdhp,0) - NVL(gl_ywfjsb.ywf_gylpj,0) + NVL(gl_ywfjsb.ywf_xjdh,0) - NVL(gl_ywfjsb.ywf_tx,0) - NVL(gl_ywfjsb.ywf_yj,0) - NVL(gl_ywfjsb.ywf_dz,0) - NVL(gl_ywfjsb.ywf_ss,0) + NVL(gl_ywfjsb.ywf_hlc,0)) AS ywf_hj FROM rcdata_" & Mid(Me.ListBoxYixuanDwdm.Items(i), 1, InStr(Me.ListBoxYixuanDwdm.Items(i), " ") - 1) & ".gl_ywfjsb WHERE cperiod >= ? AND cperiod <= ?" & IIf(Not String.IsNullOrEmpty(Me.TxtZydm.Text), " AND gl_ywfjsb.zydm ='" & Me.TxtZydm.Text & "'", "") & IIf(Not String.IsNullOrEmpty(Me.TxtKhdm.Text), " AND gl_ywfjsb.khdm ='" & Me.TxtKhdm.Text & "'", "") & " GROUP BY gl_ywfjsb.khdm,gl_ywfjsb.khmc,gl_ywfjsb.zydm,gl_ywfjsb.zymc,gl_ywfjsb.xslbdm) aa LEFT JOIN (SELECT gl_ywfjsb.khdm,SUM(gl_ywfjsb.qmye) AS qmye FROM rcdata_" & Mid(Me.ListBoxYixuanDwdm.Items(i), 1, InStr(Me.ListBoxYixuanDwdm.Items(i), " ") - 1) & ".gl_ywfjsb WHERE gl_ywfjsb.cperiod = ?" & IIf(Not String.IsNullOrEmpty(Me.TxtZydm.Text), " AND gl_ywfjsb.zydm ='" & Me.TxtZydm.Text & "'", "") & IIf(Not String.IsNullOrEmpty(Me.TxtKhdm.Text), " AND gl_ywfjsb.khdm ='" & Me.TxtKhdm.Text & "'", "") & " GROUP BY gl_ywfjsb.khdm) bb ON aa.khdm = bb.khdm"
-                rcOleDbCommand.Parameters.Clear()
+                Dim strItem As String = Me.ListBoxYixuanDwdm.Items(i).ToString
+                Dim strDwdm As String = MdlYwfHzHelper.DwdmOfSafe(strItem)
+                If strDwdm.Length = 0 Then Continue For
+                Dim strDwmc As String = MdlYwfHzHelper.DwmcOf(strItem).Replace("'", "''")
+                If sbSql.Length > 0 Then sbSql.Append(" UNION ALL ")
+                sbSql.Append(BuildYwfKhDwdmSql(strDwdm, strDwmc))
+                intDwdmCount += 1
+            Next
+            If intDwdmCount = 0 Then
+                MsgBox("请先选择核算单位。", MsgBoxStyle.OkOnly + MsgBoxStyle.Information, "提示信息")
+                Return
+            End If
+            Dim strSql As String = sbSql.ToString
+            If Not Me.CheckBox2.Checked Then
+                strSql = WrapYwfKhTotalSql(strSql)
+            End If
+            rcOleDbCommand.CommandText = strSql
+            rcOleDbCommand.Parameters.Clear()
+            For i = 1 To intDwdmCount
                 rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonthBegin.Value.ToString.PadLeft(2, "0")
                 rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonthEnd.Value.ToString.PadLeft(2, "0")
                 rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonthEnd.Value.ToString.PadLeft(2, "0")
-                rcOleDbDataAdpt.SelectCommand = rcOleDbCommand
-                rcOleDbDataAdpt.Fill(rcDataSet, "gl_ywfjsb")
             Next
+            rcOleDbDataAdpt.SelectCommand = rcOleDbCommand
+            rcOleDbDataAdpt.Fill(rcDataset, "gl_ywfjsb")
             rcOleDbTrans.Commit()
         Catch ex As Exception
             Try

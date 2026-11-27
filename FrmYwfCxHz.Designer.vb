@@ -330,7 +330,7 @@ Partial Class FrmYwfCxHz
         '
         Me.OpenFileDialogExcel.FileName = "OpenFileDialog1"
         '
-        'FrmYwfKhHzHz
+        'FrmYwfCxHz
         '
         Me.AutoScaleDimensions = New System.Drawing.SizeF(6.0!, 12.0!)
         Me.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font

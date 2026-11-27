@@ -661,7 +661,7 @@ Public Class FrmYdjz
             rcOleDbCommand.Connection = rcOleDbConn
             rcOleDbCommand.CommandTimeout = 300
             rcOleDbCommand.CommandType = CommandType.Text
-            rcOleDbCommand.CommandText = "SELECT MAX(ny) AS ny FROM rc_yj WHERE jzbz = '1'"
+            rcOleDbCommand.CommandText = "SELECT MAX(ny) AS ny FROM rc_yj WHERE jzbz = 1"
             rcOleDbCommand.Parameters.Clear()
             rcOleDbDataAdpt.SelectCommand = rcOleDbCommand
             If rcDataset.Tables("rc_yj") IsNot Nothing Then
@@ -685,7 +685,7 @@ Public Class FrmYdjz
                     rcOleDbCommand.Connection = rcOleDbConn
                     rcOleDbCommand.Transaction = rcOleDbTrans
                     rcOleDbCommand.CommandType = CommandType.Text
-                    rcOleDbCommand.CommandText = "UPDATE rc_yj SET jzbz = '0' WHERE ny = ?"
+                    rcOleDbCommand.CommandText = "UPDATE rc_yj SET jzbz = 0 WHERE ny = ?"
                     rcOleDbCommand.Parameters.Clear()
                     rcOleDbCommand.Parameters.Add("@ny", OleDbType.VarChar, 6).Value = rcDataset.Tables("rc_yj").Rows(0).Item("ny")
                     rcOleDbCommand.ExecuteNonQuery()

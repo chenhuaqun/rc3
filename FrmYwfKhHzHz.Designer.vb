@@ -46,6 +46,7 @@ Partial Class FrmYwfKhHzHz
         Me.LblYuxuanDwdm = New System.Windows.Forms.Label()
         Me.LblYixuanDwdm = New System.Windows.Forms.Label()
         Me.CheckBox1 = New System.Windows.Forms.CheckBox()
+        Me.CheckBox2 = New System.Windows.Forms.CheckBox()
         Me.DlgPanel.SuspendLayout()
         CType(Me.NudMonthBegin, System.ComponentModel.ISupportInitialize).BeginInit()
         CType(Me.NudYear, System.ComponentModel.ISupportInitialize).BeginInit()
@@ -61,8 +62,8 @@ Partial Class FrmYwfKhHzHz
         '
         'DlgPanel
         '
-        Me.DlgPanel.Location = New System.Drawing.Point(275, 400)
-        Me.DlgPanel.TabIndex = 3
+        Me.DlgPanel.Location = New System.Drawing.Point(275, 439)
+        Me.DlgPanel.TabIndex = 4
         '
         'Label1
         '
@@ -70,7 +71,7 @@ Partial Class FrmYwfKhHzHz
         Me.Label1.Font = New System.Drawing.Font("宋体", 12.0!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(134, Byte))
         Me.Label1.Location = New System.Drawing.Point(79, 26)
         Me.Label1.Name = "Label1"
-        Me.Label1.Size = New System.Drawing.Size(88, 16)
+        Me.Label1.Size = New System.Drawing.Size(87, 16)
         Me.Label1.TabIndex = 0
         Me.Label1.Text = "会计期间："
         '
@@ -80,7 +81,7 @@ Partial Class FrmYwfKhHzHz
         Me.Label3.Font = New System.Drawing.Font("宋体", 12.0!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(134, Byte))
         Me.Label3.Location = New System.Drawing.Point(327, 26)
         Me.Label3.Name = "Label3"
-        Me.Label3.Size = New System.Drawing.Size(40, 16)
+        Me.Label3.Size = New System.Drawing.Size(39, 16)
         Me.Label3.TabIndex = 4
         Me.Label3.Text = "月至"
         '
@@ -90,7 +91,7 @@ Partial Class FrmYwfKhHzHz
         Me.Label2.Font = New System.Drawing.Font("宋体", 12.0!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(134, Byte))
         Me.Label2.Location = New System.Drawing.Point(247, 26)
         Me.Label2.Name = "Label2"
-        Me.Label2.Size = New System.Drawing.Size(24, 16)
+        Me.Label2.Size = New System.Drawing.Size(23, 16)
         Me.Label2.TabIndex = 2
         Me.Label2.Text = "年"
         '
@@ -133,7 +134,7 @@ Partial Class FrmYwfKhHzHz
         Me.LblZydm.Font = New System.Drawing.Font("宋体", 12.0!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(134, Byte))
         Me.LblZydm.Location = New System.Drawing.Point(79, 59)
         Me.LblZydm.Name = "LblZydm"
-        Me.LblZydm.Size = New System.Drawing.Size(88, 16)
+        Me.LblZydm.Size = New System.Drawing.Size(87, 16)
         Me.LblZydm.TabIndex = 7
         Me.LblZydm.Text = "职员编码："
         '
@@ -143,7 +144,7 @@ Partial Class FrmYwfKhHzHz
         Me.Label4.Font = New System.Drawing.Font("宋体", 12.0!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(134, Byte))
         Me.Label4.Location = New System.Drawing.Point(417, 26)
         Me.Label4.Name = "Label4"
-        Me.Label4.Size = New System.Drawing.Size(24, 16)
+        Me.Label4.Size = New System.Drawing.Size(23, 16)
         Me.Label4.TabIndex = 6
         Me.Label4.Text = "月"
         '
@@ -174,7 +175,7 @@ Partial Class FrmYwfKhHzHz
         Me.LblKhdm.Font = New System.Drawing.Font("宋体", 12.0!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(134, Byte))
         Me.LblKhdm.Location = New System.Drawing.Point(79, 93)
         Me.LblKhdm.Name = "LblKhdm"
-        Me.LblKhdm.Size = New System.Drawing.Size(88, 16)
+        Me.LblKhdm.Size = New System.Drawing.Size(87, 16)
         Me.LblKhdm.TabIndex = 10
         Me.LblKhdm.Text = "客户编码："
         '
@@ -315,11 +316,23 @@ Partial Class FrmYwfKhHzHz
         Me.CheckBox1.Text = "不显示没有发生额没有余额的数据"
         Me.CheckBox1.UseVisualStyleBackColor = True
         '
+        'CheckBox2
+        '
+        Me.CheckBox2.AutoSize = True
+        Me.CheckBox2.ForeColor = System.Drawing.Color.Blue
+        Me.CheckBox2.Location = New System.Drawing.Point(279, 407)
+        Me.CheckBox2.Name = "CheckBox2"
+        Me.CheckBox2.Size = New System.Drawing.Size(84, 16)
+        Me.CheckBox2.TabIndex = 3
+        Me.CheckBox2.Text = "按账套展开"
+        Me.CheckBox2.UseVisualStyleBackColor = True
+        '
         'FrmYwfKhHzHz
         '
         Me.AutoScaleDimensions = New System.Drawing.SizeF(6.0!, 12.0!)
         Me.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font
-        Me.ClientSize = New System.Drawing.Size(528, 444)
+        Me.ClientSize = New System.Drawing.Size(528, 483)
+        Me.Controls.Add(Me.CheckBox2)
         Me.Controls.Add(Me.CheckBox1)
         Me.Controls.Add(Me.GroupBox2)
         Me.Controls.Add(Me.GroupBox1)
@@ -329,6 +342,7 @@ Partial Class FrmYwfKhHzHz
         Me.Controls.SetChildIndex(Me.GroupBox1, 0)
         Me.Controls.SetChildIndex(Me.GroupBox2, 0)
         Me.Controls.SetChildIndex(Me.CheckBox1, 0)
+        Me.Controls.SetChildIndex(Me.CheckBox2, 0)
         Me.DlgPanel.ResumeLayout(False)
         CType(Me.NudMonthBegin, System.ComponentModel.ISupportInitialize).EndInit()
         CType(Me.NudYear, System.ComponentModel.ISupportInitialize).EndInit()
@@ -367,4 +381,5 @@ Partial Class FrmYwfKhHzHz
     Friend WithEvents LblYuxuanDwdm As Label
     Friend WithEvents LblYixuanDwdm As Label
     Friend WithEvents CheckBox1 As CheckBox
+    Friend WithEvents CheckBox2 As CheckBox
 End Class

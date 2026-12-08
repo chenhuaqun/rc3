@@ -336,16 +336,25 @@ Public Class FrmYwfJs
 
 #End Region
 
+    Private blnYwfRunning As Boolean = False
+
     Private Sub BtnOk_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles BtnOk.Click
-        If blnYwfTiming Then
-            swYwfTotal = Stopwatch.StartNew()
-            Try
-                Dim strDir As String = IO.Path.GetDirectoryName(strYwfTimingLog)
-                If Not IO.Directory.Exists(strDir) Then IO.Directory.CreateDirectory(strDir)
-                IO.File.WriteAllText(strYwfTimingLog, "==== " & Now.ToString("yyyy-MM-dd HH:mm:ss") & " 业务费计算计时开始 ====" & vbCrLf)
-            Catch
-            End Try
+        If blnYwfRunning Then
+            MsgBox("业务费计算正在进行，请勿重复操作。", MsgBoxStyle.OkOnly + MsgBoxStyle.Information, "提示信息")
+            Return
         End If
+        blnYwfRunning = True
+        Me.BtnOk.Enabled = False
+        Try
+            If blnYwfTiming Then
+                swYwfTotal = Stopwatch.StartNew()
+                Try
+                    Dim strDir As String = IO.Path.GetDirectoryName(strYwfTimingLog)
+                    If Not IO.Directory.Exists(strDir) Then IO.Directory.CreateDirectory(strDir)
+                    IO.File.WriteAllText(strYwfTimingLog, "==== " & Now.ToString("yyyy-MM-dd HH:mm:ss") & " 业务费计算计时开始 ====" & vbCrLf)
+                Catch
+                End Try
+            End If
         Dim i As Integer
         Dim dateBegin As Date = GetInvBegin(Me.NudYear.Value, Me.NudMonth.Value)
         Dim dateEnd As Date = GetInvEnd(Me.NudYear.Value, Me.NudMonth.Value)
@@ -515,6 +524,10 @@ Public Class FrmYwfJs
                 WriteYwfTiming("=== 全部完成 累计 " & swYwfTotal.ElapsedMilliseconds & "ms ===", 0, True)
             End If
         End If
+        Finally
+            Me.BtnOk.Enabled = True
+            blnYwfRunning = False
+        End Try
 
     End Sub
 

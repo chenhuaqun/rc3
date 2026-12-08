@@ -114,7 +114,7 @@ Public Class FrmRegister
                 End If
             End Using
         Catch ex As Exception
-            MessageBox.Show($"注册时发生错误：{ex.Message}", "异常", MessageBoxButtons.OK, MessageBoxIcon.Error)
+            MessageBox.Show($"注册时发生错误：{GetFullExceptionMessage(ex)}{vbCrLf}请联系管理员。", "异常", MessageBoxButtons.OK, MessageBoxIcon.Error)
         Finally
             btnRegister.Enabled = True
             btnRegister.Text = "注册"
@@ -162,12 +162,23 @@ Public Class FrmRegister
                 End If
             End Using
         Catch ex As Exception
-            MessageBox.Show($"激活时发生错误：{ex.Message}", "异常", MessageBoxButtons.OK, MessageBoxIcon.Error)
+            MessageBox.Show($"激活时发生错误：{GetFullExceptionMessage(ex)}{vbCrLf}请联系管理员。", "异常", MessageBoxButtons.OK, MessageBoxIcon.Error)
         Finally
             btnActivate.Enabled = True
             btnActivate.Text = "激活"
         End Try
     End Sub
+
+    Private Function GetFullExceptionMessage(ex As Exception) As String
+        Dim sb As New StringBuilder()
+        Dim current As Exception = ex
+        While current IsNot Nothing
+            If sb.Length > 0 Then sb.Append(vbCrLf & "-> ")
+            sb.Append(current.Message)
+            current = current.InnerException
+        End While
+        Return sb.ToString()
+    End Function
 
     ' 保存激活信息（可选）
     Private Sub SaveActivationInfo(deviceCode As String, licenseKey As String)

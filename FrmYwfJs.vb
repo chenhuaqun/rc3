@@ -12,9 +12,10 @@ Public Class FrmYwfJs
     '建立OleDbCommand对象
     ReadOnly rcOleDbCommand As OleDbCommand = rcOleDbConn.CreateCommand()
 
-    '业务费计算耗时诊断：只有存在开关文件时才写日志
-    Private ReadOnly blnYwfTiming As Boolean = IO.File.Exists(IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "RC3", "ywfjs_timing.on"))
-    Private ReadOnly strYwfTimingLog As String = IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "RC3", "ywfjs_timing.log")
+    '业务费计算耗时诊断：只有存在开关文件时才写日志，开关与日志都放在 exe 所在目录
+    Private ReadOnly strYwfTimingDir As String = Application.StartupPath
+    Private ReadOnly blnYwfTiming As Boolean = IO.File.Exists(IO.Path.Combine(strYwfTimingDir, "ywfjs_timing.on"))
+    Private ReadOnly strYwfTimingLog As String = IO.Path.Combine(strYwfTimingDir, "ywfjs_timing.log")
     Private swYwfStep As Stopwatch
     Private swYwfTotal As Stopwatch
     Private strYwfTimingDwdm As String = ""

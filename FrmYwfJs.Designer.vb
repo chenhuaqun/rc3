@@ -54,10 +54,10 @@ Partial Class FrmYwfJs
         Me.BtnUnSelectAllKmdm = New System.Windows.Forms.Button()
         Me.BtnUnSelectOneKmdm = New System.Windows.Forms.Button()
         Me.GroupBox2 = New System.Windows.Forms.GroupBox()
-        Me.CheckBox3 = New System.Windows.Forms.CheckBox()
-        Me.LblMsg = New System.Windows.Forms.Label()
         Me.TxtXjdh = New System.Windows.Forms.TextBox()
         Me.LblXjdh = New System.Windows.Forms.Label()
+        Me.CheckBox3 = New System.Windows.Forms.CheckBox()
+        Me.LblMsg = New System.Windows.Forms.Label()
         Me.DlgPanel.SuspendLayout()
         CType(Me.NudMonth, System.ComponentModel.ISupportInitialize).BeginInit()
         CType(Me.NudYear, System.ComponentModel.ISupportInitialize).BeginInit()
@@ -403,6 +403,25 @@ Partial Class FrmYwfJs
         Me.GroupBox2.TabIndex = 123
         Me.GroupBox2.TabStop = False
         '
+        'TxtXjdh
+        '
+        Me.TxtXjdh.Font = New System.Drawing.Font("宋体", 12.0!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(134, Byte))
+        Me.TxtXjdh.Location = New System.Drawing.Point(234, 128)
+        Me.TxtXjdh.MaxLength = 6
+        Me.TxtXjdh.Name = "TxtXjdh"
+        Me.TxtXjdh.Size = New System.Drawing.Size(112, 26)
+        Me.TxtXjdh.TabIndex = 127
+        '
+        'LblXjdh
+        '
+        Me.LblXjdh.AutoSize = True
+        Me.LblXjdh.Font = New System.Drawing.Font("宋体", 12.0!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(134, Byte))
+        Me.LblXjdh.Location = New System.Drawing.Point(18, 133)
+        Me.LblXjdh.Name = "LblXjdh"
+        Me.LblXjdh.Size = New System.Drawing.Size(207, 16)
+        Me.LblXjdh.TabIndex = 126
+        Me.LblXjdh.Text = "现金电汇回笼上升比率(%)："
+        '
         'CheckBox3
         '
         Me.CheckBox3.AutoSize = True
@@ -425,25 +444,6 @@ Partial Class FrmYwfJs
         Me.LblMsg.Size = New System.Drawing.Size(87, 16)
         Me.LblMsg.TabIndex = 124
         Me.LblMsg.Text = "提示信息。"
-        '
-        'TxtXjdh
-        '
-        Me.TxtXjdh.Font = New System.Drawing.Font("宋体", 12.0!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(134, Byte))
-        Me.TxtXjdh.Location = New System.Drawing.Point(234, 128)
-        Me.TxtXjdh.MaxLength = 6
-        Me.TxtXjdh.Name = "TxtXjdh"
-        Me.TxtXjdh.Size = New System.Drawing.Size(112, 26)
-        Me.TxtXjdh.TabIndex = 127
-        '
-        'LblXjdh
-        '
-        Me.LblXjdh.AutoSize = True
-        Me.LblXjdh.Font = New System.Drawing.Font("宋体", 12.0!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(134, Byte))
-        Me.LblXjdh.Location = New System.Drawing.Point(18, 133)
-        Me.LblXjdh.Name = "LblXjdh"
-        Me.LblXjdh.Size = New System.Drawing.Size(207, 16)
-        Me.LblXjdh.TabIndex = 126
-        Me.LblXjdh.Text = "现金电汇回笼上升比率(%)："
         '
         'FrmYwfJs
         '

@@ -355,175 +355,175 @@ Public Class FrmYwfJs
                 Catch
                 End Try
             End If
-        Dim i As Integer
-        Dim dateBegin As Date = GetInvBegin(Me.NudYear.Value, Me.NudMonth.Value)
-        Dim dateEnd As Date = GetInvEnd(Me.NudYear.Value, Me.NudMonth.Value)
-        '查询科目权限
-        If Me.ListBoxYixuanDwdm.Items.Count = 0 Then
-            Return
-        End If
-        If Me.ListBoxYixuanKmdm.Items.Count = 0 Then
-            MsgBox("已选核算单位，请先选择业务费科目。", MsgBoxStyle.OkOnly + MsgBoxStyle.Question, "提示信息")
-            Return
-        End If
-        Dim strKmdm As String = ""
-        For i = 0 To Me.ListBoxYixuanKmdm.Items.Count - 1
-            strKmdm += IIf(i = 0, "", " OR") & " kmdm = '" & Mid(Me.ListBoxYixuanKmdm.Items(i), 1, InStr(Me.ListBoxYixuanKmdm.Items(i), " ") - 1) & "'"
-        Next
-        SetStep("写系统参数。")
-        '写系统参数
-        Try
-            rcOleDbConn.Open()
-            rcOleDbTrans = rcOleDbConn.BeginTransaction(IsolationLevel.Serializable)
-            rcOleDbCommand.Connection = rcOleDbConn
-            rcOleDbCommand.Transaction = rcOleDbTrans
-            rcOleDbCommand.CommandTimeout = 300
-            rcOleDbCommand.CommandType = CommandType.Text
-            If Not String.IsNullOrEmpty(Me.TxtNewKh.Text) Then
-                '删除数据
-                rcOleDbCommand.CommandText = "DELETE FROM rc_para WHERE dwdm = ? AND paraid = '业务费新客户上升比例'"
-                rcOleDbCommand.Parameters.Clear()
-                rcOleDbCommand.Parameters.Add("@dwdm", OleDbType.VarChar, 4).Value = g_Dwdm
-                rcOleDbCommand.ExecuteNonQuery()
-                '插入数据
-                rcOleDbCommand.CommandText = "INSERT INTO rc_para (dwdm,paraid,parastrvalue,paradblvalue) VALUES (?,'业务费新客户上升比例','',?)"
-                rcOleDbCommand.Parameters.Clear()
-                rcOleDbCommand.Parameters.Add("@dwdm", OleDbType.VarChar, 4).Value = g_Dwdm
-                rcOleDbCommand.Parameters.Add("@paraStrValue", OleDbType.VarNumeric, 14).Value = Trim(Me.TxtNewKh.Text)
-                rcOleDbCommand.ExecuteNonQuery()
+            Dim i As Integer
+            Dim dateBegin As Date = GetInvBegin(Me.NudYear.Value, Me.NudMonth.Value)
+            Dim dateEnd As Date = GetInvEnd(Me.NudYear.Value, Me.NudMonth.Value)
+            '查询科目权限
+            If Me.ListBoxYixuanDwdm.Items.Count = 0 Then
+                Return
             End If
-            If Not String.IsNullOrEmpty(Me.TxtOldKh.Text) Then
-                '删除数据
-                rcOleDbCommand.CommandText = "DELETE FROM rc_para WHERE dwdm = ? AND paraid = '业务费老客户下降比例'"
-                rcOleDbCommand.Parameters.Clear()
-                rcOleDbCommand.Parameters.Add("@dwdm", OleDbType.VarChar, 4).Value = g_Dwdm
-                rcOleDbCommand.ExecuteNonQuery()
-                '插入数据
-                rcOleDbCommand.CommandText = "INSERT INTO rc_para (dwdm,paraid,parastrvalue,paradblvalue) VALUES (?,'业务费老客户下降比例','',?)"
-                rcOleDbCommand.Parameters.Clear()
-                rcOleDbCommand.Parameters.Add("@dwdm", OleDbType.VarChar, 4).Value = g_Dwdm
-                rcOleDbCommand.Parameters.Add("@paraStrValue", OleDbType.VarNumeric, 14).Value = Trim(Me.TxtOldKh.Text)
-                rcOleDbCommand.ExecuteNonQuery()
+            If Me.ListBoxYixuanKmdm.Items.Count = 0 Then
+                MsgBox("已选核算单位，请先选择业务费科目。", MsgBoxStyle.OkOnly + MsgBoxStyle.Question, "提示信息")
+                Return
             End If
-            If Not String.IsNullOrEmpty(Me.TxtCdhp.Text) Then
-                '删除数据
-                rcOleDbCommand.CommandText = "DELETE FROM rc_para WHERE dwdm = ? AND paraid = '承兑汇票回笼下降比例'"
-                rcOleDbCommand.Parameters.Clear()
-                rcOleDbCommand.Parameters.Add("@dwdm", OleDbType.VarChar, 4).Value = g_Dwdm
-                rcOleDbCommand.ExecuteNonQuery()
-                '插入数据
-                rcOleDbCommand.CommandText = "INSERT INTO rc_para (dwdm,paraid,parastrvalue,paradblvalue) VALUES (?,'承兑汇票回笼下降比例','',?)"
-                rcOleDbCommand.Parameters.Clear()
-                rcOleDbCommand.Parameters.Add("@dwdm", OleDbType.VarChar, 4).Value = g_Dwdm
-                rcOleDbCommand.Parameters.Add("@paraStrValue", OleDbType.VarNumeric, 14).Value = Trim(Me.TxtCdhp.Text)
-                rcOleDbCommand.ExecuteNonQuery()
-            End If
-            If Not String.IsNullOrEmpty(Me.TxtXjdh.Text) Then
-                '删除数据
-                rcOleDbCommand.CommandText = "DELETE FROM rc_para WHERE dwdm = ? AND paraid = '现金电汇回笼上升比例'"
-                rcOleDbCommand.Parameters.Clear()
-                rcOleDbCommand.Parameters.Add("@dwdm", OleDbType.VarChar, 4).Value = g_Dwdm
-                rcOleDbCommand.ExecuteNonQuery()
-                '插入数据
-                rcOleDbCommand.CommandText = "INSERT INTO rc_para (dwdm,paraid,parastrvalue,paradblvalue) VALUES (?,'现金电汇回笼上升比例','',?)"
-                rcOleDbCommand.Parameters.Clear()
-                rcOleDbCommand.Parameters.Add("@dwdm", OleDbType.VarChar, 4).Value = g_Dwdm
-                rcOleDbCommand.Parameters.Add("@paraStrValue", OleDbType.VarNumeric, 14).Value = Trim(Me.TxtXjdh.Text)
-                rcOleDbCommand.ExecuteNonQuery()
-            End If
-            rcOleDbTrans.Commit()
-        Catch ex As Exception
+            Dim strKmdm As String = ""
+            For i = 0 To Me.ListBoxYixuanKmdm.Items.Count - 1
+                strKmdm += IIf(i = 0, "", " OR") & " kmdm = '" & Mid(Me.ListBoxYixuanKmdm.Items(i), 1, InStr(Me.ListBoxYixuanKmdm.Items(i), " ") - 1) & "'"
+            Next
+            SetStep("写系统参数。")
+            '写系统参数
             Try
-                rcOleDbTrans.Rollback()
-                MsgBox("程序错误。" & Chr(13) & ex.Message)
-            Catch ey As OleDbException
-                MsgBox("程序错误。" & Chr(13) & ey.Message)
+                rcOleDbConn.Open()
+                rcOleDbTrans = rcOleDbConn.BeginTransaction(IsolationLevel.Serializable)
+                rcOleDbCommand.Connection = rcOleDbConn
+                rcOleDbCommand.Transaction = rcOleDbTrans
+                rcOleDbCommand.CommandTimeout = 300
+                rcOleDbCommand.CommandType = CommandType.Text
+                If Not String.IsNullOrEmpty(Me.TxtNewKh.Text) Then
+                    '删除数据
+                    rcOleDbCommand.CommandText = "DELETE FROM rc_para WHERE dwdm = ? AND paraid = '业务费新客户上升比例'"
+                    rcOleDbCommand.Parameters.Clear()
+                    rcOleDbCommand.Parameters.Add("@dwdm", OleDbType.VarChar, 4).Value = g_Dwdm
+                    rcOleDbCommand.ExecuteNonQuery()
+                    '插入数据
+                    rcOleDbCommand.CommandText = "INSERT INTO rc_para (dwdm,paraid,parastrvalue,paradblvalue) VALUES (?,'业务费新客户上升比例','',?)"
+                    rcOleDbCommand.Parameters.Clear()
+                    rcOleDbCommand.Parameters.Add("@dwdm", OleDbType.VarChar, 4).Value = g_Dwdm
+                    rcOleDbCommand.Parameters.Add("@paraStrValue", OleDbType.VarNumeric, 14).Value = Trim(Me.TxtNewKh.Text)
+                    rcOleDbCommand.ExecuteNonQuery()
+                End If
+                If Not String.IsNullOrEmpty(Me.TxtOldKh.Text) Then
+                    '删除数据
+                    rcOleDbCommand.CommandText = "DELETE FROM rc_para WHERE dwdm = ? AND paraid = '业务费老客户下降比例'"
+                    rcOleDbCommand.Parameters.Clear()
+                    rcOleDbCommand.Parameters.Add("@dwdm", OleDbType.VarChar, 4).Value = g_Dwdm
+                    rcOleDbCommand.ExecuteNonQuery()
+                    '插入数据
+                    rcOleDbCommand.CommandText = "INSERT INTO rc_para (dwdm,paraid,parastrvalue,paradblvalue) VALUES (?,'业务费老客户下降比例','',?)"
+                    rcOleDbCommand.Parameters.Clear()
+                    rcOleDbCommand.Parameters.Add("@dwdm", OleDbType.VarChar, 4).Value = g_Dwdm
+                    rcOleDbCommand.Parameters.Add("@paraStrValue", OleDbType.VarNumeric, 14).Value = Trim(Me.TxtOldKh.Text)
+                    rcOleDbCommand.ExecuteNonQuery()
+                End If
+                If Not String.IsNullOrEmpty(Me.TxtCdhp.Text) Then
+                    '删除数据
+                    rcOleDbCommand.CommandText = "DELETE FROM rc_para WHERE dwdm = ? AND paraid = '承兑汇票回笼下降比例'"
+                    rcOleDbCommand.Parameters.Clear()
+                    rcOleDbCommand.Parameters.Add("@dwdm", OleDbType.VarChar, 4).Value = g_Dwdm
+                    rcOleDbCommand.ExecuteNonQuery()
+                    '插入数据
+                    rcOleDbCommand.CommandText = "INSERT INTO rc_para (dwdm,paraid,parastrvalue,paradblvalue) VALUES (?,'承兑汇票回笼下降比例','',?)"
+                    rcOleDbCommand.Parameters.Clear()
+                    rcOleDbCommand.Parameters.Add("@dwdm", OleDbType.VarChar, 4).Value = g_Dwdm
+                    rcOleDbCommand.Parameters.Add("@paraStrValue", OleDbType.VarNumeric, 14).Value = Trim(Me.TxtCdhp.Text)
+                    rcOleDbCommand.ExecuteNonQuery()
+                End If
+                If Not String.IsNullOrEmpty(Me.TxtXjdh.Text) Then
+                    '删除数据
+                    rcOleDbCommand.CommandText = "DELETE FROM rc_para WHERE dwdm = ? AND paraid = '现金电汇回笼上升比例'"
+                    rcOleDbCommand.Parameters.Clear()
+                    rcOleDbCommand.Parameters.Add("@dwdm", OleDbType.VarChar, 4).Value = g_Dwdm
+                    rcOleDbCommand.ExecuteNonQuery()
+                    '插入数据
+                    rcOleDbCommand.CommandText = "INSERT INTO rc_para (dwdm,paraid,parastrvalue,paradblvalue) VALUES (?,'现金电汇回笼上升比例','',?)"
+                    rcOleDbCommand.Parameters.Clear()
+                    rcOleDbCommand.Parameters.Add("@dwdm", OleDbType.VarChar, 4).Value = g_Dwdm
+                    rcOleDbCommand.Parameters.Add("@paraStrValue", OleDbType.VarNumeric, 14).Value = Trim(Me.TxtXjdh.Text)
+                    rcOleDbCommand.ExecuteNonQuery()
+                End If
+                rcOleDbTrans.Commit()
+            Catch ex As Exception
+                Try
+                    rcOleDbTrans.Rollback()
+                    MsgBox("程序错误。" & Chr(13) & ex.Message)
+                Catch ey As OleDbException
+                    MsgBox("程序错误。" & Chr(13) & ey.Message)
+                End Try
+                Return
+            Finally
+                rcOleDbConn.Close()
             End Try
-            Return
-        Finally
-            rcOleDbConn.Close()
-        End Try
 
-        '读取所选账套（不含当前账套）的连接信息，供各账套计算与规则同步用
-        Dim dtCalcDwdm As New DataTable
-        Dim strIN As String = ""
-        For i = 0 To Me.ListBoxYixuanDwdm.Items.Count - 1
-            strIN &= IIf(i = 0, "", ",") & "'" & Mid(Me.ListBoxYixuanDwdm.Items(i), 1, InStr(Me.ListBoxYixuanDwdm.Items(i), " ") - 1) & "'"
-        Next
-        Try
-            sysOleDbConn.Open()
-            rcOleDbCommand.Transaction = Nothing
-            rcOleDbCommand.Connection = sysOleDbConn
-            rcOleDbCommand.CommandTimeout = 300
-            rcOleDbCommand.CommandType = CommandType.Text
-            rcOleDbCommand.CommandText = "SELECT dwdm,dwmc,host,servicename,userid,userpwd FROM rc_dwdm WHERE TRIM(dwdm) IN (" & strIN & ") Order by dwdm"
-            rcOleDbCommand.Parameters.Clear()
-            rcOleDbDataAdpt.SelectCommand = rcOleDbCommand
-            rcOleDbDataAdpt.Fill(dtCalcDwdm)
-        Catch ex As Exception
-            MsgBox("程序错误。" & Chr(13) & ex.Message)
-            Return
-        Finally
-            sysOleDbConn.Close()
-        End Try
-        '校验所选账套的连接信息并组装连接串，有缺失则终止，避免算出残缺结果
-        Dim dicConnString As New Dictionary(Of String, String)
-        Dim strInvalid As String = ""
-        For i = 0 To dtCalcDwdm.Rows.Count - 1
-            Dim strChkDwdm As String = SafeText(dtCalcDwdm.Rows(i).Item("dwdm"))
-            Dim strChkDwmc As String = SafeText(dtCalcDwdm.Rows(i).Item("dwmc"))
-            Dim strHost As String = SafeText(dtCalcDwdm.Rows(i).Item("host"))
-            Dim strServiceName As String = SafeText(dtCalcDwdm.Rows(i).Item("servicename"))
-            Dim strUserId As String = SafeText(dtCalcDwdm.Rows(i).Item("userid"))
-            Dim strUserPwd As String = SafeText(dtCalcDwdm.Rows(i).Item("userpwd"))
-            Dim strMissing As String = ""
-            If strHost.Length = 0 Then strMissing &= "数据库服务器、"
-            If strServiceName.Length = 0 Then strMissing &= "服务名、"
-            If strUserId.Length = 0 Then strMissing &= "用户名、"
-            If strUserPwd.Length = 0 Then strMissing &= "口令、"
-            If strMissing.Length > 0 Then
-                strInvalid &= "    " & strChkDwdm & " " & strChkDwmc & "：缺" & Mid(strMissing, strMissing.Length - 1) & Chr(13)
-            Else
-                dicConnString.Add(strChkDwdm, BuildOraConnString(strHost, strServiceName, strUserId, strUserPwd))
-            End If
-        Next
-        If strInvalid.Length > 0 Then
-            MsgBox("以下账套在系统库 rc_dwdm 中未完整配置数据库连接信息，无法计算业务费：" & Chr(13) & Chr(13) _
+            '读取所选账套（不含当前账套）的连接信息，供各账套计算与规则同步用
+            Dim dtCalcDwdm As New DataTable
+            Dim strIN As String = ""
+            For i = 0 To Me.ListBoxYixuanDwdm.Items.Count - 1
+                strIN &= IIf(i = 0, "", ",") & "'" & Mid(Me.ListBoxYixuanDwdm.Items(i), 1, InStr(Me.ListBoxYixuanDwdm.Items(i), " ") - 1) & "'"
+            Next
+            Try
+                sysOleDbConn.Open()
+                rcOleDbCommand.Transaction = Nothing
+                rcOleDbCommand.Connection = sysOleDbConn
+                rcOleDbCommand.CommandTimeout = 300
+                rcOleDbCommand.CommandType = CommandType.Text
+                rcOleDbCommand.CommandText = "SELECT dwdm,dwmc,host,servicename,userid,userpwd FROM rc_dwdm WHERE TRIM(dwdm) IN (" & strIN & ") Order by dwdm"
+                rcOleDbCommand.Parameters.Clear()
+                rcOleDbDataAdpt.SelectCommand = rcOleDbCommand
+                rcOleDbDataAdpt.Fill(dtCalcDwdm)
+            Catch ex As Exception
+                MsgBox("程序错误。" & Chr(13) & ex.Message)
+                Return
+            Finally
+                sysOleDbConn.Close()
+            End Try
+            '校验所选账套的连接信息并组装连接串，有缺失则终止，避免算出残缺结果
+            Dim dicConnString As New Dictionary(Of String, String)
+            Dim strInvalid As String = ""
+            For i = 0 To dtCalcDwdm.Rows.Count - 1
+                Dim strChkDwdm As String = SafeText(dtCalcDwdm.Rows(i).Item("dwdm"))
+                Dim strChkDwmc As String = SafeText(dtCalcDwdm.Rows(i).Item("dwmc"))
+                Dim strHost As String = SafeText(dtCalcDwdm.Rows(i).Item("host"))
+                Dim strServiceName As String = SafeText(dtCalcDwdm.Rows(i).Item("servicename"))
+                Dim strUserId As String = SafeText(dtCalcDwdm.Rows(i).Item("userid"))
+                Dim strUserPwd As String = SafeText(dtCalcDwdm.Rows(i).Item("userpwd"))
+                Dim strMissing As String = ""
+                If strHost.Length = 0 Then strMissing &= "数据库服务器、"
+                If strServiceName.Length = 0 Then strMissing &= "服务名、"
+                If strUserId.Length = 0 Then strMissing &= "用户名、"
+                If strUserPwd.Length = 0 Then strMissing &= "口令、"
+                If strMissing.Length > 0 Then
+                    strInvalid &= "    " & strChkDwdm & " " & strChkDwmc & "：缺" & Mid(strMissing, strMissing.Length - 1) & Chr(13)
+                Else
+                    dicConnString.Add(strChkDwdm, BuildOraConnString(strHost, strServiceName, strUserId, strUserPwd))
+                End If
+            Next
+            If strInvalid.Length > 0 Then
+                MsgBox("以下账套在系统库 rc_dwdm 中未完整配置数据库连接信息，无法计算业务费：" & Chr(13) & Chr(13) _
                    & strInvalid & Chr(13) & "请由系统管理员补全 rc_dwdm 的 host、servicename、userid、userpwd 后重试。",
                    MsgBoxStyle.OkOnly + MsgBoxStyle.Question, "提示信息")
-            Return
-        End If
-        If rcDataset.Tables("gl_ywfjsb") IsNot Nothing Then
-            rcDataset.Tables("gl_ywfjsb").Clear()
-        End If
-        '逐账套计算，每个账套用 rc_dwdm 组装的连接串开独立连接
-        For i = 0 To dtCalcDwdm.Rows.Count - 1
-            Dim strDwdm As String = SafeText(dtCalcDwdm.Rows(i).Item("dwdm"))
-            Dim strDwmc As String = SafeText(dtCalcDwdm.Rows(i).Item("dwmc"))
-            SetStep("计算" & strDwdm & "账套业务费（" & (i + 1).ToString & "/" & dtCalcDwdm.Rows.Count.ToString & "）")
-            CalcOneYwf(strDwdm, strDwmc, strKmdm, dicConnString(strDwdm))
-        Next
-        '调用表单
-        If rcDataset.Tables("gl_ywfjsb") IsNot Nothing AndAlso rcDataset.Tables("gl_ywfjsb").Rows.Count > 0 Then
-            Dim rcFrm As New FrmYwfJsz
-            With rcFrm
-                .ParaDataSet = rcDataset
-                .ParaDataView = New DataView(rcDataset.Tables("gl_ywfjsb"), "TRUE", "dwdm,zydm,khdm", DataViewRowState.CurrentRows)
-                .Label2.Text = "会计期间：" & Me.NudYear.Value & "年" & Me.NudMonth.Value & "月"
-                '.Label3.Text = "仓库：" & Trim(Me.TxtCkdm.Text)
-                .WindowState = FormWindowState.Maximized
-                .MdiParent = Me.MdiParent
-                .Show()
-            End With
-        Else
-            MsgBox("没有符合条件的数据。", MsgBoxStyle.OkOnly + MsgBoxStyle.Information, "提示信息")
-        End If
-        If blnYwfTiming Then
-            FlushYwfStep()
-            If swYwfTotal IsNot Nothing Then
-                WriteYwfTiming("=== 全部完成 累计 " & swYwfTotal.ElapsedMilliseconds & "ms ===", 0, True)
+                Return
             End If
-        End If
+            If rcDataset.Tables("gl_ywfjsb") IsNot Nothing Then
+                rcDataset.Tables("gl_ywfjsb").Clear()
+            End If
+            '逐账套计算，每个账套用 rc_dwdm 组装的连接串开独立连接
+            For i = 0 To dtCalcDwdm.Rows.Count - 1
+                Dim strDwdm As String = SafeText(dtCalcDwdm.Rows(i).Item("dwdm"))
+                Dim strDwmc As String = SafeText(dtCalcDwdm.Rows(i).Item("dwmc"))
+                SetStep("计算" & strDwdm & "账套业务费（" & (i + 1).ToString & "/" & dtCalcDwdm.Rows.Count.ToString & "）")
+                CalcOneYwf(strDwdm, strDwmc, strKmdm, dicConnString(strDwdm))
+            Next
+            '调用表单
+            If rcDataset.Tables("gl_ywfjsb") IsNot Nothing AndAlso rcDataset.Tables("gl_ywfjsb").Rows.Count > 0 Then
+                Dim rcFrm As New FrmYwfJsz
+                With rcFrm
+                    .ParaDataSet = rcDataset
+                    .ParaDataView = New DataView(rcDataset.Tables("gl_ywfjsb"), "TRUE", "dwdm,zydm,khdm", DataViewRowState.CurrentRows)
+                    .Label2.Text = "会计期间：" & Me.NudYear.Value & "年" & Me.NudMonth.Value & "月"
+                    '.Label3.Text = "仓库：" & Trim(Me.TxtCkdm.Text)
+                    .WindowState = FormWindowState.Maximized
+                    .MdiParent = Me.MdiParent
+                    .Show()
+                End With
+            Else
+                MsgBox("没有符合条件的数据。", MsgBoxStyle.OkOnly + MsgBoxStyle.Information, "提示信息")
+            End If
+            If blnYwfTiming Then
+                FlushYwfStep()
+                If swYwfTotal IsNot Nothing Then
+                    WriteYwfTiming("=== 全部完成 累计 " & swYwfTotal.ElapsedMilliseconds & "ms ===", 0, True)
+                End If
+            End If
         Finally
             Me.BtnOk.Enabled = True
             blnYwfRunning = False
@@ -732,12 +732,28 @@ Public Class FrmYwfJs
             If CheckBox3.Checked Then
                 SetStep("本月发出+发出商品")
                 '本月发出+发出商品
-                rcCmdYwf.CommandText = "UPDATE gl_ywfjsb SET byjf = NVL(byjf,0) + (SELECT COALESCE(SUM(NVL(je,0)+NVL(se,0)),0.0) FROM oe_xsd_fcsp WHERE oe_xsd_fcsp.shkhdm = gl_ywfjsb.khdm AND ckkjqj = ?) WHERE cperiod = ? AND EXISTS (SELECT 1 FROM oe_xsd_fcsp WHERE oe_xsd_fcsp.shkhdm = gl_ywfjsb.khdm AND ckkjqj = ?)"
+                rcCmdYwf.CommandText = "UPDATE gl_ywfjsb SET byjf = NVL(byjf,0) + (SELECT COALESCE(SUM(NVL(je,0)+NVL(se,0)),0.0) FROM oe_xsd_fcsp WHERE oe_xsd_fcsp.shkhdm = gl_ywfjsb.khdm AND oe_xsd_fcsp.ckkjqj = ? AND oe_xsd_fcsp.cperiod = ?) WHERE cperiod = ? AND EXISTS (SELECT 1 FROM oe_xsd_fcsp WHERE oe_xsd_fcsp.shkhdm = gl_ywfjsb.khdm AND oe_xsd_fcsp.ckkjqj = ? AND oe_xsd_fcsp.cperiod = ?)"
                 rcCmdYwf.Parameters.Clear()
                 rcCmdYwf.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonth.Value.ToString.PadLeft(2, "0")
                 rcCmdYwf.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonth.Value.ToString.PadLeft(2, "0")
                 rcCmdYwf.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonth.Value.ToString.PadLeft(2, "0")
+                rcCmdYwf.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonth.Value.ToString.PadLeft(2, "0")
+                rcCmdYwf.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonth.Value.ToString.PadLeft(2, "0")
                 rcCmdYwf.ExecuteNonQuery()
+                '冲回上期发出本月开票的业务(按上期发出商品金额-本月发出商品剩余金额[不含本月出库]的差额冲回；部分开票按差额冲回；1月冲回上年12月)
+                rcCmdYwf.CommandText = "UPDATE gl_ywfjsb SET byjf = NVL(byjf,0) - (SELECT COALESCE(SUM(GREATEST(NVL(fc.je,0)+NVL(fc.se,0) - COALESCE((SELECT SUM(NVL(sp.je,0)+NVL(sp.se,0)) FROM oe_xsd_fcsp sp WHERE sp.cperiod = ? AND NVL(sp.ckkjqj,'~') <> ? AND sp.djh = fc.djh AND NVL(sp.xh,-1) = NVL(fc.xh,-1) AND NVL(sp.shkhdm,'~') = NVL(fc.shkhdm,'~') AND NVL(sp.fpkhdm,'~') = NVL(fc.fpkhdm,'~') AND NVL(sp.bmdm,'~') = NVL(fc.bmdm,'~') AND NVL(sp.cpdm,'~') = NVL(fc.cpdm,'~')),0),0)),0.0) FROM oe_xsd_fcsp fc WHERE fc.shkhdm = gl_ywfjsb.khdm AND fc.cperiod = ?) WHERE cperiod = ?"
+                rcCmdYwf.Parameters.Clear()
+                rcCmdYwf.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonth.Value.ToString.PadLeft(2, "0")
+                rcCmdYwf.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonth.Value.ToString.PadLeft(2, "0")
+                rcCmdYwf.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = IIf(Me.NudMonth.Value = 1, (Me.NudYear.Value - 1).ToString & "12", Me.NudYear.Value.ToString & (Me.NudMonth.Value - 1).ToString.PadLeft(2, "0"))
+                rcCmdYwf.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonth.Value.ToString.PadLeft(2, "0")
+                rcCmdYwf.ExecuteNonQuery()
+                ''加上本月以前月份的发出商品
+                'rcOleDbCommand.CommandText = "UPDATE t_glzlfx SET byjf = NVL(byjf,0.0) + (SELECT COALESCE(SUM(NVL(je,0)+NVL(se,0)),0.0) FROM rcdata_" & Mid(Me.ListBoxYixuanDwdm.Items(i), 1, InStr(Me.ListBoxYixuanDwdm.Items(i), " ") - 1) & ".oe_xsd_fcsp,rcdata_" & Mid(Me.ListBoxYixuanDwdm.Items(i), 1, InStr(Me.ListBoxYixuanDwdm.Items(i), " ") - 1) & ".rc_khxx WHERE oe_xsd_fcsp.shkhdm = rc_khxx.khdm AND NVL(rc_khxx.zydm,'~') = t_glzlfx.zydm AND oe_xsd_fcsp.shkhdm = t_glzlfx.khdm AND oe_xsd_fcsp.ckkjqj = ? AND oe_xsd_fcsp.cperiod = ?)"
+                'rcOleDbCommand.Parameters.Clear()
+                'rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonth.Value.ToString.PadLeft(2, "0")
+                'rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonth.Value.ToString.PadLeft(2, "0")
+                'rcOleDbCommand.ExecuteNonQuery()
             End If
             SetStep("本月收款")
             '本月收款
@@ -1219,7 +1235,7 @@ Public Class FrmYwfJs
                 rcCmdTarget.Parameters.Add("@dkgsdm", OleDbType.VarChar, 12).Value = IIf(dtDkgs.Rows(i).Item("dkgsdm") Is DBNull.Value, "", dtDkgs.Rows(i).Item("dkgsdm"))
                 rcCmdTarget.Parameters.Add("@dkgsmc", OleDbType.VarChar, 60).Value = IIf(dtDkgs.Rows(i).Item("dkgsmc") Is DBNull.Value, "", dtDkgs.Rows(i).Item("dkgsmc"))
                 rcCmdTarget.Parameters.Add("@dkgssm", OleDbType.VarChar, 60).Value = IIf(dtDkgs.Rows(i).Item("dkgssm") Is DBNull.Value, "", dtDkgs.Rows(i).Item("dkgssm"))
-                rcCmdTarget.Parameters.Add("@jsgs", OleDbType.VarChar, 12).Value = IIf(dtDkgs.Rows(i).Item("jsgs") Is DBNull.Value, "", dtDkgs.Rows(i).Item("jsgs"))
+                rcCmdTarget.Parameters.Add("@jsgs", OleDbType.VarChar, 500).Value = IIf(dtDkgs.Rows(i).Item("jsgs") Is DBNull.Value, "", dtDkgs.Rows(i).Item("jsgs"))
                 rcCmdTarget.ExecuteNonQuery()
             Next
             rcCmdTarget.CommandText = "DELETE FROM gl_ywfdkl"

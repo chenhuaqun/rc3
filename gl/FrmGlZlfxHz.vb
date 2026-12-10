@@ -17,16 +17,16 @@ Public Class FrmGlZlfxHz
             Case Keys.F3
                 Dim rcFrm As New models.FrmF3KeyPress
                 With rcFrm
-                    .paraOleDbConn = rcOleDbConn
-                    .paraTableName = "rc_zyxx"
-                    .paraField1 = "zydm"
-                    .paraField2 = "zymc"
-                    .paraField3 = "zysm"
-                    .paraTitle = "职员"
-                    .paraOldValue = ""
-                    .paraAddName = ""
+                    .ParaOleDbConn = rcOleDbConn
+                    .ParaTableName = "rc_zyxx"
+                    .ParaField1 = "zydm"
+                    .ParaField2 = "zymc"
+                    .ParaField3 = "zysm"
+                    .ParaTitle = "职员"
+                    .ParaOldValue = ""
+                    .ParaAddName = ""
                     If .ShowDialog = DialogResult.OK Then
-                        TxtZydm.Text = Trim(.paraField1)
+                        TxtZydm.Text = Trim(.ParaField1)
                     End If
                 End With
             Case Keys.Down
@@ -74,18 +74,18 @@ Public Class FrmGlZlfxHz
             Case Keys.F3
                 Dim rcFrm As New models.FrmF3KeyPress
                 With rcFrm
-                    .paraOleDbConn = rcOleDbConn
-                    .paraTableName = "rc_khxx"
-                    .paraField1 = "khdm"
-                    .paraField2 = "khmc"
-                    .paraField3 = "khsm"
-                    .paraCondition = "0=0"
-                    .paraOrderField = "khmc"
-                    .paraTitle = "客户"
-                    .paraOldValue = ""
-                    .paraAddName = ""
+                    .ParaOleDbConn = rcOleDbConn
+                    .ParaTableName = "rc_khxx"
+                    .ParaField1 = "khdm"
+                    .ParaField2 = "khmc"
+                    .ParaField3 = "khsm"
+                    .ParaCondition = "0=0"
+                    .ParaOrderField = "khmc"
+                    .ParaTitle = "客户"
+                    .ParaOldValue = ""
+                    .ParaAddName = ""
                     If .ShowDialog = DialogResult.OK Then
-                        TxtKhdm.Text = Trim(.paraField1)
+                        TxtKhdm.Text = Trim(.ParaField1)
                     End If
                 End With
             Case Keys.Down
@@ -323,6 +323,7 @@ Public Class FrmGlZlfxHz
             rcOleDbCommand.ExecuteNonQuery()
             If Me.RadioButton1.Checked Then
                 For i = 0 To Me.ListBoxYixuanDwdm.Items.Count - 1
+                    Dim strDwdm As String = Mid(Me.ListBoxYixuanDwdm.Items(i), 1, InStr(Me.ListBoxYixuanDwdm.Items(i), " ") - 1)
                     '插入客户与年初余额
                     rcOleDbCommand.CommandText = "INSERT INTO t_glzlfx (khdm,zydm,qmye) SELECT NVL(gl_kmyeb.khdm,'~'),NVL(rc_khxx.zydm,'~'),0 AS qmye FROM rcdata_" & Mid(Me.ListBoxYixuanDwdm.Items(i), 1, InStr(Me.ListBoxYixuanDwdm.Items(i), " ") - 1) & ".gl_kmyeb,rcdata_" & Mid(Me.ListBoxYixuanDwdm.Items(i), 1, InStr(Me.ListBoxYixuanDwdm.Items(i), " ") - 1) & ".rc_khxx WHERE gl_kmyeb.khdm = rc_khxx.khdm AND gl_kmyeb.kjnd = ? AND gl_kmyeb.khdm <> '~' AND (" & strKmdm & ") " & IIf(Not String.IsNullOrEmpty(Me.TxtZydm.Text), " AND rc_khxx.zydm = '" & Me.TxtZydm.Text & "'", "") & IIf(Not String.IsNullOrEmpty(Me.TxtKhdm.Text), " AND rc_khxx.khdm = '" & Me.TxtKhdm.Text & "'", "") & " AND NOT EXISTS (SELECT 1 FROM t_glzlfx WHERE t_glzlfx.zydm = NVL(rcdata_" & Mid(Me.ListBoxYixuanDwdm.Items(i), 1, InStr(Me.ListBoxYixuanDwdm.Items(i), " ") - 1) & ".rc_khxx.zydm,'~') AND t_glzlfx.khdm = NVL(rcdata_" & Mid(Me.ListBoxYixuanDwdm.Items(i), 1, InStr(Me.ListBoxYixuanDwdm.Items(i), " ") - 1) & ".gl_kmyeb.khdm,'~')) GROUP BY gl_kmyeb.khdm,rc_khxx.zydm"
                     rcOleDbCommand.Parameters.Clear()
@@ -412,19 +413,47 @@ Public Class FrmGlZlfxHz
                     rcOleDbCommand.ExecuteNonQuery()
                     '包含发出商品按开票客户
                     If Me.CheckBox2.Checked Then
+                        '加上本月发出的发货商品
                         rcOleDbCommand.CommandText = "UPDATE t_glzlfx SET byjf = NVL(byjf,0.0) + (SELECT COALESCE(SUM(NVL(je,0)+NVL(se,0)),0.0) FROM rcdata_" & Mid(Me.ListBoxYixuanDwdm.Items(i), 1, InStr(Me.ListBoxYixuanDwdm.Items(i), " ") - 1) & ".oe_xsd_fcsp,rcdata_" & Mid(Me.ListBoxYixuanDwdm.Items(i), 1, InStr(Me.ListBoxYixuanDwdm.Items(i), " ") - 1) & ".rc_khxx WHERE oe_xsd_fcsp.fpkhdm = rc_khxx.khdm AND NVL(rc_khxx.zydm,'~') = t_glzlfx.zydm AND oe_xsd_fcsp.fpkhdm = t_glzlfx.khdm AND oe_xsd_fcsp.ckkjqj = ? AND oe_xsd_fcsp.cperiod = ?)"
                         rcOleDbCommand.Parameters.Clear()
                         rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonth.Value.ToString.PadLeft(2, "0")
                         rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonth.Value.ToString.PadLeft(2, "0")
                         rcOleDbCommand.ExecuteNonQuery()
+                        '冲回以前发出本月开票的业务(按上期发出商品金额-本月发出商品剩余金额[不含本月出库]的差额冲回；部分开票按差额冲回；1月冲回上年12月)
+                        rcOleDbCommand.CommandText = "UPDATE t_glzlfx SET byjf = NVL(byjf,0.0) - (SELECT COALESCE(SUM(GREATEST(NVL(fc.je,0)+NVL(fc.se,0) - COALESCE((SELECT SUM(NVL(sp.je,0)+NVL(sp.se,0)) FROM rcdata_" & strDwdm & ".oe_xsd_fcsp sp WHERE sp.cperiod = ? AND NVL(sp.ckkjqj,'~') <> ? AND sp.djh = fc.djh AND NVL(sp.xh,-1) = NVL(fc.xh,-1) AND NVL(sp.shkhdm,'~') = NVL(fc.shkhdm,'~') AND NVL(sp.fpkhdm,'~') = NVL(fc.fpkhdm,'~') AND NVL(sp.bmdm,'~') = NVL(fc.bmdm,'~') AND NVL(sp.cpdm,'~') = NVL(fc.cpdm,'~')),0),0)),0.0) FROM rcdata_" & strDwdm & ".oe_xsd_fcsp fc,rcdata_" & strDwdm & ".rc_khxx kh WHERE fc.fpkhdm = kh.khdm AND NVL(kh.zydm,'~') = t_glzlfx.zydm AND fc.fpkhdm = t_glzlfx.khdm AND fc.cperiod = ?)"
+                        rcOleDbCommand.Parameters.Clear()
+                        rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonth.Value.ToString.PadLeft(2, "0")
+                        rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonth.Value.ToString.PadLeft(2, "0")
+                        rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = IIf(Me.NudMonth.Value = 1, (Me.NudYear.Value - 1).ToString & "12", Me.NudYear.Value.ToString & (Me.NudMonth.Value - 1).ToString.PadLeft(2, "0"))
+                        rcOleDbCommand.ExecuteNonQuery()
+                        ''加上本月以前月份的发出商品
+                        'rcOleDbCommand.CommandText = "UPDATE t_glzlfx SET byjf = NVL(byjf,0.0) + (SELECT COALESCE(SUM(NVL(je,0)+NVL(se,0)),0.0) FROM rcdata_" & Mid(Me.ListBoxYixuanDwdm.Items(i), 1, InStr(Me.ListBoxYixuanDwdm.Items(i), " ") - 1) & ".oe_xsd_fcsp,rcdata_" & Mid(Me.ListBoxYixuanDwdm.Items(i), 1, InStr(Me.ListBoxYixuanDwdm.Items(i), " ") - 1) & ".rc_khxx WHERE oe_xsd_fcsp.fpkhdm = rc_khxx.khdm AND NVL(rc_khxx.zydm,'~') = t_glzlfx.zydm AND oe_xsd_fcsp.fpkhdm = t_glzlfx.khdm AND oe_xsd_fcsp.ckkjqj = ? AND oe_xsd_fcsp.cperiod = ?)"
+                        'rcOleDbCommand.Parameters.Clear()
+                        'rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonth.Value.ToString.PadLeft(2, "0")
+                        'rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonth.Value.ToString.PadLeft(2, "0")
+                        'rcOleDbCommand.ExecuteNonQuery()
                     End If
                     '包含发出商品按收货客户
                     If Me.CheckBox3.Checked Then
+                        '加上本月发出的发出商品
                         rcOleDbCommand.CommandText = "UPDATE t_glzlfx SET byjf = NVL(byjf,0.0) + (SELECT COALESCE(SUM(NVL(je,0)+NVL(se,0)),0.0) FROM rcdata_" & Mid(Me.ListBoxYixuanDwdm.Items(i), 1, InStr(Me.ListBoxYixuanDwdm.Items(i), " ") - 1) & ".oe_xsd_fcsp,rcdata_" & Mid(Me.ListBoxYixuanDwdm.Items(i), 1, InStr(Me.ListBoxYixuanDwdm.Items(i), " ") - 1) & ".rc_khxx WHERE oe_xsd_fcsp.shkhdm = rc_khxx.khdm AND NVL(rc_khxx.zydm,'~') = t_glzlfx.zydm AND oe_xsd_fcsp.shkhdm = t_glzlfx.khdm AND oe_xsd_fcsp.ckkjqj = ? AND oe_xsd_fcsp.cperiod = ?)"
                         rcOleDbCommand.Parameters.Clear()
                         rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonth.Value.ToString.PadLeft(2, "0")
                         rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonth.Value.ToString.PadLeft(2, "0")
                         rcOleDbCommand.ExecuteNonQuery()
+                        '冲回上期发出本月开票的业务(按上期发出商品金额-本月发出商品剩余金额[不含本月出库]的差额冲回；部分开票按差额冲回；1月冲回上年12月)
+                        rcOleDbCommand.CommandText = "UPDATE t_glzlfx SET byjf = NVL(byjf,0.0) - (SELECT COALESCE(SUM(GREATEST(NVL(fc.je,0)+NVL(fc.se,0) - COALESCE((SELECT SUM(NVL(sp.je,0)+NVL(sp.se,0)) FROM rcdata_" & strDwdm & ".oe_xsd_fcsp sp WHERE sp.cperiod = ? AND NVL(sp.ckkjqj,'~') <> ? AND sp.djh = fc.djh AND NVL(sp.xh,-1) = NVL(fc.xh,-1) AND NVL(sp.shkhdm,'~') = NVL(fc.shkhdm,'~') AND NVL(sp.fpkhdm,'~') = NVL(fc.fpkhdm,'~') AND NVL(sp.bmdm,'~') = NVL(fc.bmdm,'~') AND NVL(sp.cpdm,'~') = NVL(fc.cpdm,'~')),0),0)),0.0) FROM rcdata_" & strDwdm & ".oe_xsd_fcsp fc,rcdata_" & strDwdm & ".rc_khxx kh WHERE fc.shkhdm = kh.khdm AND NVL(kh.zydm,'~') = t_glzlfx.zydm AND fc.shkhdm = t_glzlfx.khdm AND fc.cperiod = ?)"
+                        rcOleDbCommand.Parameters.Clear()
+                        rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonth.Value.ToString.PadLeft(2, "0")
+                        rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonth.Value.ToString.PadLeft(2, "0")
+                        rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = IIf(Me.NudMonth.Value = 1, (Me.NudYear.Value - 1).ToString & "12", Me.NudYear.Value.ToString & (Me.NudMonth.Value - 1).ToString.PadLeft(2, "0"))
+                        rcOleDbCommand.ExecuteNonQuery()
+                        ''加上本月以前月份的发出商品
+                        'rcOleDbCommand.CommandText = "UPDATE t_glzlfx SET byjf = NVL(byjf,0.0) + (SELECT COALESCE(SUM(NVL(je,0)+NVL(se,0)),0.0) FROM rcdata_" & Mid(Me.ListBoxYixuanDwdm.Items(i), 1, InStr(Me.ListBoxYixuanDwdm.Items(i), " ") - 1) & ".oe_xsd_fcsp,rcdata_" & Mid(Me.ListBoxYixuanDwdm.Items(i), 1, InStr(Me.ListBoxYixuanDwdm.Items(i), " ") - 1) & ".rc_khxx WHERE oe_xsd_fcsp.shkhdm = rc_khxx.khdm AND NVL(rc_khxx.zydm,'~') = t_glzlfx.zydm AND oe_xsd_fcsp.shkhdm = t_glzlfx.khdm AND oe_xsd_fcsp.ckkjqj = ? AND oe_xsd_fcsp.cperiod = ?)"
+                        'rcOleDbCommand.Parameters.Clear()
+                        'rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonth.Value.ToString.PadLeft(2, "0")
+                        'rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonth.Value.ToString.PadLeft(2, "0")
+                        'rcOleDbCommand.ExecuteNonQuery()
                     End If
                     '本月收款
                     rcOleDbCommand.CommandText = "UPDATE t_glzlfx SET bydf = NVL(bydf,0.0) + (SELECT COALESCE(SUM(je),0.0) FROM rcdata_" & Mid(Me.ListBoxYixuanDwdm.Items(i), 1, InStr(Me.ListBoxYixuanDwdm.Items(i), " ") - 1) & ".gl_pz,rcdata_" & Mid(Me.ListBoxYixuanDwdm.Items(i), 1, InStr(Me.ListBoxYixuanDwdm.Items(i), " ") - 1) & ".rc_khxx WHERE gl_pz.khdm = rc_khxx.khdm AND NVL(rc_khxx.zydm,'~') = t_glzlfx.zydm AND gl_pz.khdm = t_glzlfx.khdm  AND (" & strKmdm & ") AND gl_pz.jd = '贷' AND gl_pz.cperiod= ?)"
@@ -442,8 +471,15 @@ Public Class FrmGlZlfxHz
                         rcOleDbCommand.CommandText = "UPDATE t_glzlfx SET ljjf = NVL(ljjf,0.0) + (SELECT COALESCE(SUM(NVL(je,0)+NVL(se,0)),0.0) FROM rcdata_" & Mid(Me.ListBoxYixuanDwdm.Items(i), 1, InStr(Me.ListBoxYixuanDwdm.Items(i), " ") - 1) & ".oe_xsd_fcsp,rcdata_" & Mid(Me.ListBoxYixuanDwdm.Items(i), 1, InStr(Me.ListBoxYixuanDwdm.Items(i), " ") - 1) & ".rc_khxx WHERE oe_xsd_fcsp.fpkhdm = rc_khxx.khdm AND NVL(rc_khxx.zydm,'~') = t_glzlfx.zydm AND oe_xsd_fcsp.fpkhdm = t_glzlfx.khdm AND oe_xsd_fcsp.ckkjqj <= ? AND oe_xsd_fcsp.ckkjqj >= ? AND oe_xsd_fcsp.cperiod = ?)"
                         rcOleDbCommand.Parameters.Clear()
                         rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonth.Value.ToString.PadLeft(2, "0")
-                        rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & "01"
+                        rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & "01".ToString.PadLeft(2, "0")
                         rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonth.Value.ToString.PadLeft(2, "0")
+                        rcOleDbCommand.ExecuteNonQuery()
+                        '冲回上年发出本年已开票的业务(按上年发出商品金额-本月发出商品剩余金额[不含本月出库]的差额冲回；部分开票按差额冲回)
+                        rcOleDbCommand.CommandText = "UPDATE t_glzlfx SET ljjf = NVL(ljjf,0.0) - (SELECT COALESCE(SUM(GREATEST(NVL(fc.je,0)+NVL(fc.se,0) - COALESCE((SELECT SUM(NVL(sp.je,0)+NVL(sp.se,0)) FROM rcdata_" & strDwdm & ".oe_xsd_fcsp sp WHERE sp.cperiod = ? AND NVL(sp.ckkjqj,'~') <> ? AND sp.djh = fc.djh AND NVL(sp.xh,-1) = NVL(fc.xh,-1) AND NVL(sp.shkhdm,'~') = NVL(fc.shkhdm,'~') AND NVL(sp.fpkhdm,'~') = NVL(fc.fpkhdm,'~') AND NVL(sp.bmdm,'~') = NVL(fc.bmdm,'~') AND NVL(sp.cpdm,'~') = NVL(fc.cpdm,'~')),0),0)),0.0) FROM rcdata_" & strDwdm & ".oe_xsd_fcsp fc,rcdata_" & strDwdm & ".rc_khxx kh WHERE fc.fpkhdm = kh.khdm AND NVL(kh.zydm,'~') = t_glzlfx.zydm AND fc.fpkhdm = t_glzlfx.khdm AND fc.cperiod = ?)"
+                        rcOleDbCommand.Parameters.Clear()
+                        rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonth.Value.ToString.PadLeft(2, "0")
+                        rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonth.Value.ToString.PadLeft(2, "0")
+                        rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = (Me.NudYear.Value - 1).ToString & "12"
                         rcOleDbCommand.ExecuteNonQuery()
                     End If
                     '包含发出商品按收货客户
@@ -451,8 +487,15 @@ Public Class FrmGlZlfxHz
                         rcOleDbCommand.CommandText = "UPDATE t_glzlfx SET ljjf = NVL(ljjf,0.0) + (SELECT COALESCE(SUM(NVL(je,0)+NVL(se,0)),0.0) FROM rcdata_" & Mid(Me.ListBoxYixuanDwdm.Items(i), 1, InStr(Me.ListBoxYixuanDwdm.Items(i), " ") - 1) & ".oe_xsd_fcsp,rcdata_" & Mid(Me.ListBoxYixuanDwdm.Items(i), 1, InStr(Me.ListBoxYixuanDwdm.Items(i), " ") - 1) & ".rc_khxx WHERE oe_xsd_fcsp.shkhdm = rc_khxx.khdm AND NVL(rc_khxx.zydm,'~') = t_glzlfx.zydm AND oe_xsd_fcsp.shkhdm = t_glzlfx.khdm AND oe_xsd_fcsp.ckkjqj <= ? AND oe_xsd_fcsp.ckkjqj >= ? AND oe_xsd_fcsp.cperiod = ?)"
                         rcOleDbCommand.Parameters.Clear()
                         rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonth.Value.ToString.PadLeft(2, "0")
-                        rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & "01"
+                        rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & "01".ToString.PadLeft(2, "0")
                         rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonth.Value.ToString.PadLeft(2, "0")
+                        rcOleDbCommand.ExecuteNonQuery()
+                        '冲回上年发出本年已开票的业务(按上年发出商品金额-本月发出商品剩余金额[不含本月出库]的差额冲回；部分开票按差额冲回)
+                        rcOleDbCommand.CommandText = "UPDATE t_glzlfx SET ljjf = NVL(ljjf,0.0) - (SELECT COALESCE(SUM(GREATEST(NVL(fc.je,0)+NVL(fc.se,0) - COALESCE((SELECT SUM(NVL(sp.je,0)+NVL(sp.se,0)) FROM rcdata_" & strDwdm & ".oe_xsd_fcsp sp WHERE sp.cperiod = ? AND NVL(sp.ckkjqj,'~') <> ? AND sp.djh = fc.djh AND NVL(sp.xh,-1) = NVL(fc.xh,-1) AND NVL(sp.shkhdm,'~') = NVL(fc.shkhdm,'~') AND NVL(sp.fpkhdm,'~') = NVL(fc.fpkhdm,'~') AND NVL(sp.bmdm,'~') = NVL(fc.bmdm,'~') AND NVL(sp.cpdm,'~') = NVL(fc.cpdm,'~')),0),0)),0.0) FROM rcdata_" & strDwdm & ".oe_xsd_fcsp fc,rcdata_" & strDwdm & ".rc_khxx kh WHERE fc.shkhdm = kh.khdm AND NVL(kh.zydm,'~') = t_glzlfx.zydm AND fc.shkhdm = t_glzlfx.khdm AND fc.cperiod = ?)"
+                        rcOleDbCommand.Parameters.Clear()
+                        rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonth.Value.ToString.PadLeft(2, "0")
+                        rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = Me.NudYear.Value.ToString & Me.NudMonth.Value.ToString.PadLeft(2, "0")
+                        rcOleDbCommand.Parameters.Add("@kjqj", OleDbType.VarChar, 6).Value = (Me.NudYear.Value - 1).ToString & "12"
                         rcOleDbCommand.ExecuteNonQuery()
                     End If
                     '累计收款

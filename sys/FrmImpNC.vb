@@ -2251,11 +2251,12 @@ Public Class FrmImpNC
                         End If
                     End If
                     '检测物料编码
-                    If rcDataset.Tables("ic_saleout").Rows(i).Item("cpdm") <> "~" Then
+                    Dim strCpdm As String = IIf(rcDataset.Tables("ic_saleout").Rows(i).Item("cpdm") = "888888888", Trim(rcDataset.Tables("ic_saleout").Rows(i).Item("zkcpdm")), rcDataset.Tables("ic_saleout").Rows(i).Item("cpdm"))
+                    If strCpdm <> "~" Then
                         rcOleDbCommand.CommandType = CommandType.Text
                         rcOleDbCommand.CommandText = "SELECT cpdm FROM rc_cpxx WHERE cpdm = ?"
                         rcOleDbCommand.Parameters.Clear()
-                        rcOleDbCommand.Parameters.Add("@cpdm", OleDbType.VarChar, 15).Value = rcDataset.Tables("ic_saleout").Rows(i).Item("cpdm")
+                        rcOleDbCommand.Parameters.Add("@cpdm", OleDbType.VarChar, 15).Value = strCpdm
                         If rcDataset.Tables("rc_cpxx") IsNot Nothing Then
                             rcDataset.Tables("rc_cpxx").Clear()
                         End If
@@ -2264,7 +2265,7 @@ Public Class FrmImpNC
                             rcOleDbCommand.CommandText = "INSERT INTO rc_cpxx (lbdm,cpdm,cpmc,dw) VALUES (?,?,?,?)"
                             rcOleDbCommand.Parameters.Clear()
                             rcOleDbCommand.Parameters.Add("@lbdm", OleDbType.VarChar, 12).Value = rcDataset.Tables("ic_saleout").Rows(i).Item("lbdm")
-                            rcOleDbCommand.Parameters.Add("@cpdm", OleDbType.VarChar, 15).Value = rcDataset.Tables("ic_saleout").Rows(i).Item("cpdm")
+                            rcOleDbCommand.Parameters.Add("@cpdm", OleDbType.VarChar, 15).Value = strCpdm
                             rcOleDbCommand.Parameters.Add("@cpmc", OleDbType.VarChar, 200).Value = rcDataset.Tables("ic_saleout").Rows(i).Item("cpmc")
                             rcOleDbCommand.Parameters.Add("@dw", OleDbType.VarChar, 8).Value = rcDataset.Tables("ic_saleout").Rows(i).Item("dw")
                             rcOleDbCommand.ExecuteNonQuery()

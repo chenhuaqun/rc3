@@ -293,33 +293,52 @@ Public Class FrmOeXsdShz
     End Sub
 
     Private Sub QsEvent()
-        Dim i As Integer
-        For i = 0 To rcDataSet.Tables("xsdml").Rows.Count - 1
-            Try
-                rcOleDbConn.Open()
-                rcOleDbTrans = rcOleDbConn.BeginTransaction(IsolationLevel.ReadCommitted)
-                rcOleDbCommand.Connection = rcOleDbConn
-                rcOleDbCommand.Transaction = rcOleDbTrans
-                rcOleDbCommand.CommandTimeout = 300
-                rcOleDbCommand.CommandType = CommandType.Text
-                rcOleDbCommand.CommandText = "UPDATE oe_xsd SET shr = ?,shrq = SYSDATE WHERE djh = ? AND shr IS NULL"
+        Dim djhList As New List(Of String)
+        For i As Integer = 0 To rcDataSet.Tables("xsdml").Rows.Count - 1
+            If rcDataSet.Tables("xsdml").Rows(i).Item("djh") IsNot Nothing AndAlso Not IsDBNull(rcDataSet.Tables("xsdml").Rows(i).Item("djh")) Then
+                Dim strDjh As String = Trim(rcDataSet.Tables("xsdml").Rows(i).Item("djh").ToString())
+                If strDjh <> "" Then
+                    djhList.Add(strDjh)
+                End If
+            End If
+        Next
+        If djhList.Count = 0 Then
+            Return
+        End If
+        Try
+            rcOleDbConn.Open()
+            rcOleDbTrans = rcOleDbConn.BeginTransaction(IsolationLevel.ReadCommitted)
+            rcOleDbCommand.Connection = rcOleDbConn
+            rcOleDbCommand.Transaction = rcOleDbTrans
+            rcOleDbCommand.CommandTimeout = 300
+            rcOleDbCommand.CommandType = CommandType.Text
+            Dim batchSize As Integer = 500
+            For offset As Integer = 0 To djhList.Count - 1 Step batchSize
+                Dim iCount As Integer = Math.Min(batchSize, djhList.Count - offset)
+                Dim placeholders(iCount - 1) As String
+                For k As Integer = 0 To iCount - 1
+                    placeholders(k) = "?"
+                Next
+                rcOleDbCommand.CommandText = "UPDATE oe_xsd SET shr = ?,shrq = SYSDATE WHERE shr IS NULL AND djh IN (" & String.Join(",", placeholders) & ")"
                 rcOleDbCommand.Parameters.Clear()
                 rcOleDbCommand.Parameters.Add("@shr", OleDbType.VarChar, 30).Value = g_User_DspName
-                rcOleDbCommand.Parameters.Add("@djh", OleDbType.VarChar, 15).Value = Trim(rcDataSet.Tables("xsdml").Rows(i).Item("djh"))
+                For j As Integer = 0 To iCount - 1
+                    rcOleDbCommand.Parameters.Add("@djh" & j.ToString(), OleDbType.VarChar, 15).Value = djhList(offset + j)
+                Next
                 rcOleDbCommand.ExecuteNonQuery()
-                rcOleDbTrans.Commit()
-            Catch ex As Exception
-                Try
-                    rcOleDbTrans.Rollback()
-                    MsgBox("程序错误。" & Chr(13) & ex.Message, MsgBoxStyle.OkOnly + MsgBoxStyle.Question, "提示信息")
-                Catch ey As OleDbException
-                    MsgBox("程序错误。" & Chr(13) & ey.Message, MsgBoxStyle.OkOnly + MsgBoxStyle.Question, "提示信息")
-                End Try
-                Return
-            Finally
-                rcOleDbConn.Close()
+            Next
+            rcOleDbTrans.Commit()
+        Catch ex As Exception
+            Try
+                rcOleDbTrans.Rollback()
+                MsgBox("程序错误。" & Chr(13) & ex.Message, MsgBoxStyle.OkOnly + MsgBoxStyle.Question, "提示信息")
+            Catch ey As OleDbException
+                MsgBox("程序错误。" & Chr(13) & ey.Message, MsgBoxStyle.OkOnly + MsgBoxStyle.Question, "提示信息")
             End Try
-        Next
+            Return
+        Finally
+            rcOleDbConn.Close()
+        End Try
         LblShr.Text = "审核：" + g_User_DspName
     End Sub
 
@@ -333,33 +352,52 @@ Public Class FrmOeXsdShz
     End Sub
 
     Private Sub QxEvent()
-        Dim i As Integer
-        For i = 0 To rcDataSet.Tables("xsdml").Rows.Count - 1
-            Try
-                rcOleDbConn.Open()
-                rcOleDbTrans = rcOleDbConn.BeginTransaction(IsolationLevel.ReadCommitted)
-                rcOleDbCommand.Connection = rcOleDbConn
-                rcOleDbCommand.Transaction = rcOleDbTrans
-                rcOleDbCommand.CommandTimeout = 300
-                rcOleDbCommand.CommandType = CommandType.Text
-                rcOleDbCommand.CommandText = "UPDATE oe_xsd SET shr = ?,shrq = SYSDATE WHERE djh = ? AND jzr IS NULL"
+        Dim djhList As New List(Of String)
+        For i As Integer = 0 To rcDataSet.Tables("xsdml").Rows.Count - 1
+            If rcDataSet.Tables("xsdml").Rows(i).Item("djh") IsNot Nothing AndAlso Not IsDBNull(rcDataSet.Tables("xsdml").Rows(i).Item("djh")) Then
+                Dim strDjh As String = Trim(rcDataSet.Tables("xsdml").Rows(i).Item("djh").ToString())
+                If strDjh <> "" Then
+                    djhList.Add(strDjh)
+                End If
+            End If
+        Next
+        If djhList.Count = 0 Then
+            Return
+        End If
+        Try
+            rcOleDbConn.Open()
+            rcOleDbTrans = rcOleDbConn.BeginTransaction(IsolationLevel.ReadCommitted)
+            rcOleDbCommand.Connection = rcOleDbConn
+            rcOleDbCommand.Transaction = rcOleDbTrans
+            rcOleDbCommand.CommandTimeout = 300
+            rcOleDbCommand.CommandType = CommandType.Text
+            Dim batchSize As Integer = 500
+            For offset As Integer = 0 To djhList.Count - 1 Step batchSize
+                Dim iCount As Integer = Math.Min(batchSize, djhList.Count - offset)
+                Dim placeholders(iCount - 1) As String
+                For k As Integer = 0 To iCount - 1
+                    placeholders(k) = "?"
+                Next
+                rcOleDbCommand.CommandText = "UPDATE oe_xsd SET shr = ?,shrq = SYSDATE WHERE jzr IS NULL AND djh IN (" & String.Join(",", placeholders) & ")"
                 rcOleDbCommand.Parameters.Clear()
                 rcOleDbCommand.Parameters.Add("@shr", OleDbType.VarChar, 30).Value = ""
-                rcOleDbCommand.Parameters.Add("@djh", OleDbType.VarChar, 15).Value = Trim(rcDataSet.Tables("xsdml").Rows(i).Item("djh"))
+                For j As Integer = 0 To iCount - 1
+                    rcOleDbCommand.Parameters.Add("@djh" & j.ToString(), OleDbType.VarChar, 15).Value = djhList(offset + j)
+                Next
                 rcOleDbCommand.ExecuteNonQuery()
-                rcOleDbTrans.Commit()
-            Catch ex As Exception
-                Try
-                    rcOleDbTrans.Rollback()
-                    MsgBox("程序错误。" & Chr(13) & ex.Message, MsgBoxStyle.OkOnly + MsgBoxStyle.Question, "提示信息")
-                Catch ey As OleDbException
-                    MsgBox("程序错误。" & Chr(13) & ey.Message, MsgBoxStyle.OkOnly + MsgBoxStyle.Question, "提示信息")
-                End Try
-                Return
-            Finally
-                rcOleDbConn.Close()
+            Next
+            rcOleDbTrans.Commit()
+        Catch ex As Exception
+            Try
+                rcOleDbTrans.Rollback()
+                MsgBox("程序错误。" & Chr(13) & ex.Message, MsgBoxStyle.OkOnly + MsgBoxStyle.Question, "提示信息")
+            Catch ey As OleDbException
+                MsgBox("程序错误。" & Chr(13) & ey.Message, MsgBoxStyle.OkOnly + MsgBoxStyle.Question, "提示信息")
             End Try
-        Next
+            Return
+        Finally
+            rcOleDbConn.Close()
+        End Try
         LblShr.Text = "审核："
     End Sub
 

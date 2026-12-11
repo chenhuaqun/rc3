@@ -4418,6 +4418,32 @@ Public Class FrmCheckData
                     rcOleDbCommand.Parameters.Clear()
                     rcOleDbCommand.ExecuteNonQuery()
                 End If
+                'bdelete,fprq,xsddjh,xsdxh,shkhdm,khdm,bmdm,cpdm（发出商品结转发票分支）
+                rcOleDbCommand.CommandText = "SELECT * FROM user_indexes WHERE index_name = 'IDX_OE_FP_FCSP_COMP' AND table_name = 'OE_FP'"
+                rcOleDbCommand.Parameters.Clear()
+                rcOleDbDataAdpt.SelectCommand = rcOleDbCommand
+                If rcDataset.Tables("user_indexes") IsNot Nothing Then
+                    rcDataset.Tables("user_indexes").Clear()
+                End If
+                rcOleDbDataAdpt.Fill(rcDataset, "user_indexes")
+                If rcDataset.Tables("user_indexes").Rows.Count <= 0 Then
+                    rcOleDbCommand.CommandText = "CREATE INDEX IDX_OE_FP_FCSP_COMP ON OE_FP (BDELETE,FPRQ,XSDDJH,XSDXH,SHKHDM,KHDM,BMDM,CPDM)"
+                    rcOleDbCommand.Parameters.Clear()
+                    rcOleDbCommand.ExecuteNonQuery()
+                End If
+                'substr(djh,5,6),khdm,shkhdm,bmdm,cpdm（发出商品结转清理DELETE）
+                rcOleDbCommand.CommandText = "SELECT * FROM user_indexes WHERE index_name = 'IDX_OE_FP_DJH6_KH' AND table_name = 'OE_FP'"
+                rcOleDbCommand.Parameters.Clear()
+                rcOleDbDataAdpt.SelectCommand = rcOleDbCommand
+                If rcDataset.Tables("user_indexes") IsNot Nothing Then
+                    rcDataset.Tables("user_indexes").Clear()
+                End If
+                rcOleDbDataAdpt.Fill(rcDataset, "user_indexes")
+                If rcDataset.Tables("user_indexes").Rows.Count <= 0 Then
+                    rcOleDbCommand.CommandText = "CREATE INDEX IDX_OE_FP_DJH6_KH ON OE_FP (SUBSTR(DJH,5,6),KHDM,SHKHDM,BMDM,CPDM)"
+                    rcOleDbCommand.Parameters.Clear()
+                    rcOleDbCommand.ExecuteNonQuery()
+                End If
             End If
         Catch ex As Exception
             MsgBox("程序错误。" & ex.Message & Chr(13) & rcOleDbCommand.CommandText, MsgBoxStyle.OkOnly + MsgBoxStyle.Question, "提示信息")
@@ -4820,6 +4846,19 @@ Public Class FrmCheckData
                     rcOleDbCommand.Parameters.Clear()
                     rcOleDbCommand.ExecuteNonQuery()
                 End If
+                'vbillcode,crowno,bdelete,xsrq（发出商品结转EXISTS匹配）
+                rcOleDbCommand.CommandText = "SELECT * FROM user_indexes WHERE index_name = 'IDX_OE_XSD_BILL_CROWNO' AND table_name = 'OE_XSD'"
+                rcOleDbCommand.Parameters.Clear()
+                rcOleDbDataAdpt.SelectCommand = rcOleDbCommand
+                If rcDataset.Tables("user_indexes") IsNot Nothing Then
+                    rcDataset.Tables("user_indexes").Clear()
+                End If
+                rcOleDbDataAdpt.Fill(rcDataset, "user_indexes")
+                If rcDataset.Tables("user_indexes").Rows.Count <= 0 Then
+                    rcOleDbCommand.CommandText = "CREATE INDEX IDX_OE_XSD_BILL_CROWNO ON OE_XSD (VBILLCODE,CROWNO,BDELETE,XSRQ)"
+                    rcOleDbCommand.Parameters.Clear()
+                    rcOleDbCommand.ExecuteNonQuery()
+                End If
 
 
                 '更新fzsl字段是空的为0
@@ -4999,6 +5038,20 @@ Public Class FrmCheckData
                 rcOleDbCommand.CommandText = "alter table OE_XSD_FCSP add constraint PK_OE_XSD_FCSP primary key (CPERIOD, DJH, XH, SHKHDM, FPKHDM, BMDM, CPDM)"
                 rcOleDbCommand.Parameters.Clear()
                 rcOleDbCommand.ExecuteNonQuery()
+                '检测索引
+                'cperiod,shkhdm,fpkhdm,bmdm,cpdm,sl,je,se（发出商品结转清理DELETE分组）
+                rcOleDbCommand.CommandText = "SELECT * FROM user_indexes WHERE index_name = 'IDX_OE_XSD_FCSP_GRP' AND table_name = 'OE_XSD_FCSP'"
+                rcOleDbCommand.Parameters.Clear()
+                rcOleDbDataAdpt.SelectCommand = rcOleDbCommand
+                If rcDataset.Tables("user_indexes") IsNot Nothing Then
+                    rcDataset.Tables("user_indexes").Clear()
+                End If
+                rcOleDbDataAdpt.Fill(rcDataset, "user_indexes")
+                If rcDataset.Tables("user_indexes").Rows.Count <= 0 Then
+                    rcOleDbCommand.CommandText = "CREATE INDEX IDX_OE_XSD_FCSP_GRP ON OE_XSD_FCSP (CPERIOD,SHKHDM,FPKHDM,BMDM,CPDM,SL,JE,SE)"
+                    rcOleDbCommand.Parameters.Clear()
+                    rcOleDbCommand.ExecuteNonQuery()
+                End If
             End If
         Catch ex As Exception
             MsgBox("程序错误。" & ex.Message & Chr(13) & rcOleDbCommand.CommandText, MsgBoxStyle.OkOnly + MsgBoxStyle.Question, "提示信息")
